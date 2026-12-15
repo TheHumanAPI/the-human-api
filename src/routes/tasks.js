@@ -1,3 +1,69 @@
+// Backoff delays in ms: 10s, 30s, 2m, 10m, 1h
+const BACKOFF = [10000, 30000, 120000, 600000, 3600000]
+
+function scheduleWebhook(url, payload) {
+  const nextAt = new Date(Date.now() + BACKOFF[0]).toISOString()
+  db.prepare(`INSERT INTO webhook_retries (id, task_id, url, payload, next_attempt_at)
+    VALUES (?, ?, ?, ?, ?)`)
+    .run(randomUUID(), payload.task_id, url, JSON.stringify(payload), nextAt)
+}
+
+async function deliverWebhook(retry) {
+  try {
+    const res = await fetch(retry.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: retry.payload,
+      signal: AbortSignal.timeout(10000),
+    })
+    if (res.ok) {
+      db.prepare('UPDATE webhook_retries SET delivered = 1 WHERE id = ?').run(retry.id)
+      return
+    }
+    throw new Error(`HTTP ${res.status}`)
+  } catch (err) {
+    const attempts = retry.attempts + 1
+    if (attempts >= retry.max_attempts) {
+      db.prepare('UPDATE webhook_retries SET attempts = ?, last_error = ?, delivered = -1 WHERE id = ?')
+        .run(attempts, err.message, retry.id)
+      return
+    }
+    const delay = BACKOFF[attempts] || BACKOFF[BACKOFF.length - 1]
+    const nextAt = new Date(Date.now() + delay).toISOString()
+    db.prepare('UPDATE webhook_retries SET attempts = ?, last_error = ?, next_attempt_at = ? WHERE id = ?')
+      .run(attempts, err.message, nextAt, retry.id)
+  }
+}
+
+function runWebhookWorker() {
+  const due = db.prepare(`SELECT * FROM webhook_retries
+    WHERE delivered = 0 AND next_attempt_at <= datetime('now')`).all()
+  due.forEach(deliverWebhook)
+}
+
+function runExpiryCheck() {
+  const expired = db.prepare(`SELECT * FROM tasks
+    WHERE due_date IS NOT NULL
+    AND due_date < date('now')
+    AND status IN ('pending', 'in_progress')`).all()
+
+  expired.forEach(task => {
+    db.prepare(`UPDATE tasks SET status = 'rejected', updated_at = datetime('now') WHERE id = ?`)
+      .run(task.id)
+    db.prepare('INSERT INTO task_status_history (id, task_id, from_status, to_status, result) VALUES (?, ?, ?, ?, ?)')
+      .run(randomUUID(), task.id, task.status, 'rejected', 'Auto-rejected: past due date')
+    postEvent(task.id, 'Auto-rejected: past due date')
+
+    const updated = db.prepare('SELECT * FROM tasks WHERE id = ?').get(task.id)
+    const messages = db.prepare('SELECT * FROM task_messages WHERE task_id = ? ORDER BY created_at ASC').all(task.id)
+    broadcast('task:updated', { ...updated, messages })
+
+    if (task.callback_url) scheduleWebhook(task.callback_url, {
+      task_id: task.id, title: task.title, status: 'rejected', result: 'Auto-rejected: past due date'
+    })
+  })
+}
+
 const router = require('express').Router()
 const { randomUUID } = require('crypto')
 const webpush = require('web-push')
@@ -155,11 +221,10 @@ router.patch('/:id', auth, (req, res) => {
   broadcast('task:updated', { ...updated, messages })
 
   if (task2.callback_url && (status === 'done' || status === 'rejected')) {
-    fetch(task2.callback_url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ task_id: task2.id, title: task2.title, status, result: result ?? null }),
-    }).catch(() => {})
+    scheduleWebhook(task2.callback_url, {
+      task_id: task2.id, title: task2.title, status, result: result ?? null
+    })
+    runWebhookWorker()
   }
 
   res.json({ message: `Task marked as ${status}.` })
@@ -244,3 +309,5 @@ router.get('/:id/history', auth, (req, res) => {
 })
 
 module.exports = router
+module.exports.runWebhookWorker = runWebhookWorker
+module.exports.runExpiryCheck  = runExpiryCheck

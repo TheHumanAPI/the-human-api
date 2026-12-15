@@ -113,7 +113,7 @@
     .empty p { font-size: 14px; }
 
     /* NOTIFICATION BANNER */
-    #notif-bar { position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; font-size: 13px; display: none; align-items: center; gap: 10px; z-index: 100; box-shadow: 0 8px 32px #0008; max-width: calc(100vw - 40px); }
+    #notif-bar { position: fixed; bottom: calc(20px + var(--safe-bottom)); left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 18px; font-size: 13px; display: none; align-items: center; gap: 10px; z-index: 300; box-shadow: 0 8px 32px #0008; max-width: calc(100vw - 40px); }
     #notif-bar.show { display: flex; animation: slideUp .2s ease; }
     @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
 
@@ -270,6 +270,11 @@
     <!-- TASKS TAB -->
     <div id="tab-tasks" class="section active">
       <div id="list-view">
+        <div id="stats-card" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+          <div style="text-align:center"><div id="stat-week" style="font-size:22px;font-weight:700">-</div><div style="font-size:11px;color:var(--muted)">done this week</div></div>
+          <div style="text-align:center"><div id="stat-rate" style="font-size:22px;font-weight:700">-</div><div style="font-size:11px;color:var(--muted)">completion rate</div></div>
+          <div style="text-align:center"><div id="stat-avg" style="font-size:22px;font-weight:700">-</div><div style="font-size:11px;color:var(--muted)">avg hours</div></div>
+        </div>
         <div class="filter-bar">
           <button class="filter-btn active" onclick="filterTasks('all', this)">All</button>
           <button class="filter-btn" onclick="filterTasks('pending', this)">Pending</button>
@@ -303,6 +308,10 @@
       <div class="card">
         <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Notifications</div>
         <div class="setting-row">
+          <div><div class="setting-label">Dark Mode</div><div class="setting-desc">Toggle dark / light theme</div></div>
+          <label class="toggle"><input type="checkbox" id="darkmode-toggle" onchange="toggleDarkMode(this)" /><span class="toggle-slider"></span></label>
+        </div>
+        <div class="setting-row">
           <div>
             <div class="setting-label">Push Notifications</div>
             <div class="setting-desc">Get notified when a new task is assigned</div>
@@ -330,6 +339,31 @@
           <button class="btn btn-ghost btn-sm" onclick="copyKey()" style="flex:1;justify-content:center">Copy Key</button>
           <button class="btn btn-danger btn-sm" onclick="logout()" style="flex:1;justify-content:center">Disconnect</button>
         </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Domain Trust</div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" id="trust-label">Not verified</div>
+            <div class="setting-desc" id="trust-desc">Verify domain ownership so others know this node is legitimate</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="trust-btn" onclick="showTrustInstructions()">Verify</button>
+        </div>
+        <div id="trust-instructions" style="display:none;margin-top:12px">
+          <p style="font-size:12px;color:var(--muted);margin-bottom:8px">Add this DNS TXT record to your domain, then click Check DNS:</p>
+          <div class="key-display" style="flex-direction:column;align-items:flex-start;gap:6px">
+            <div><span style="color:var(--muted);font-size:11px">NAME</span><br/><span id="trust-record-name" style="color:var(--text)"></span></div>
+            <div><span style="color:var(--muted);font-size:11px">VALUE</span><br/><span id="trust-token-val" style="color:var(--accent);word-break:break-all"></span></div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="runVerify()" style="margin-top:10px;width:100%;justify-content:center" id="run-verify-btn">Check DNS &amp; Verify</button>
+          <div id="trust-result" style="margin-top:8px;font-size:13px"></div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:12px">
+        <div style="font-size:13px;font-weight:600;margin-bottom:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px">Access Requests</div>
+        <div id="access-requests-list"><div style="font-size:13px;color:var(--muted)">Loading...</div></div>
       </div>
 
       <div class="card" style="margin-top:12px">
@@ -433,6 +467,10 @@
         <input id="boundaries-raw" type="text" placeholder="Add boundary, press Enter" onkeydown="handleTagKey(event,'boundaries')" />
       </div>
     </div>
+    <div class="form-group">
+      <label>Payment URL <span style="color:var(--muted);font-weight:400;text-transform:none">(optional — Stripe, PayPal, Lightning...)</span></label>
+      <input id="p-payment" type="url" placeholder="https://buy.stripe.com/your-link" />
+    </div>
     <button class="btn btn-primary" onclick="saveProfile()" style="width:100%;justify-content:center;padding:12px">Save Profile</button>
   </div>
 </div>
@@ -482,7 +520,74 @@ window.addEventListener('load', function() {
   document.getElementById('key-input').addEventListener('keydown', function(e) { if (e.key === 'Enter') saveKey() })
 })
 
-function init() { connectSSE(); loadTasks(); loadProfile(); checkPushStatus() }
+function init() { connectSSE(); loadTasks(); loadProfile(); checkPushStatus(); loadStats(); loadAccessRequests() }
+
+function loadStats() {
+  api('GET', '/profile').then(function(data) {
+    if (!data || !data.reputation) return
+    var r = data.reputation
+    var card = document.getElementById('stats-card')
+    if (card) {
+      card.style.display = 'grid'
+      document.getElementById('stat-week').textContent = r.completed_this_week ?? '-'
+      document.getElementById('stat-rate').textContent = r.completion_rate != null ? r.completion_rate + '%' : '-'
+      document.getElementById('stat-avg').textContent = r.avg_completion_hours != null ? r.avg_completion_hours + 'h' : '-'
+    }
+  })
+}
+
+function loadAccessRequests() {
+  api('GET', '/access/requests').then(function(data) {
+    var el = document.getElementById('access-requests-list')
+    if (!el || !data) return
+    var pending = data.filter(function(r) { return r.status === 'pending' })
+    if (!data.length) { el.innerHTML = '<div style="font-size:13px;color:var(--muted)">No access requests yet.</div>'; return }
+    el.innerHTML = data.map(function(r) {
+      var actions = r.status === 'pending'
+        ? '<div style="display:flex;gap:6px;margin-top:8px">' +
+            '<button class="btn btn-green btn-sm" onclick="resolveAccess(\'' + r.id + '\',\'approved\')">Approve</button>' +
+            '<button class="btn btn-danger btn-sm" onclick="resolveAccess(\'' + r.id + '\',\'declined\')">Decline</button>' +
+          '</div>'
+        : '<div style="font-size:12px;color:var(--muted);margin-top:4px">' + r.status + (r.key_generated ? ' · key issued' : '') + '</div>'
+      return '<div class="card" style="margin-bottom:8px">' +
+        '<div style="font-size:14px;font-weight:500">' + esc(r.from_name) + '</div>' +
+        (r.from_node ? '<div style="font-size:12px;color:var(--muted)">' + esc(r.from_node) + '</div>' : '') +
+        (r.reason ? '<div style="font-size:13px;color:var(--muted);margin-top:4px">' + esc(r.reason) + '</div>' : '') +
+        actions + '</div>'
+    }).join('')
+    // Badge on settings tab
+    var navBtn = document.querySelector('nav button[data-tab="settings"]')
+    if (navBtn && pending.length) navBtn.textContent = 'Settings (' + pending.length + ')'
+  })
+}
+
+function resolveAccess(id, status) {
+  api('PATCH', '/access/requests/' + id, { status: status }).then(function(data) {
+    if (data && data.key) notify('OK', 'Key issued: ' + data.key.slice(0,14) + '...')
+    loadAccessRequests()
+  })
+}
+
+// Dark mode
+var darkMode = localStorage.getItem('hapi_dark') !== '0'
+function applyDarkMode(dark) {
+  var r = document.documentElement.style
+  if (!dark) {
+    r.setProperty('--bg', '#f8f8f8'); r.setProperty('--surface', '#fff')
+    r.setProperty('--border', '#e5e5e5'); r.setProperty('--text', '#111')
+    r.setProperty('--muted', '#888')
+  } else {
+    r.setProperty('--bg', '#0a0a0a'); r.setProperty('--surface', '#111')
+    r.setProperty('--border', '#1e1e1e'); r.setProperty('--text', '#f0f0f0')
+    r.setProperty('--muted', '#666')
+  }
+}
+function toggleDarkMode(el) {
+  darkMode = el.checked
+  localStorage.setItem('hapi_dark', darkMode ? '1' : '0')
+  applyDarkMode(darkMode)
+}
+applyDarkMode(darkMode)
 
 var wizSkills = []
 var wizBounds = []
@@ -538,11 +643,22 @@ function saveWizard() {
 
 function saveKey() {
   var val = document.getElementById('key-input').value.trim()
-  if (!val) return
+  var button = document.querySelector('#setup-screen .btn-primary')
+  if (!val) { notify('X', 'Enter your API key'); return }
+  button.disabled = true
+  button.textContent = 'Connecting...'
   fetch('/tasks', { headers: { 'x-api-key': val } }).then(function(res) {
-    if (!res.ok) { notify('X', 'Invalid API key'); return }
+    if (!res.ok) {
+      notify('X', res.status === 401 || res.status === 403 ? 'Invalid API key' : 'Could not connect (' + res.status + ')')
+      return
+    }
     API_KEY = val; localStorage.setItem('hapi_key', val)
     document.getElementById('setup-screen').style.display = 'none'; init()
+  }).catch(function() {
+    notify('X', 'Cannot reach the API. Start the server with node index.js.')
+  }).finally(function() {
+    button.disabled = false
+    button.textContent = 'Connect'
   })
 }
 function pasteKey() { navigator.clipboard.readText().then(function(t) { document.getElementById('key-input').value = t }).catch(function(){}) }
@@ -892,6 +1008,7 @@ function openEditProfile() {
   var p = profileData || {}
   document.getElementById('p-name').value = p.name || ''
   document.getElementById('p-about').value = p.about || ''
+  document.getElementById('p-payment').value = p.payment_url || ''
   skillTags = (p.skills || []).slice(); boundaryTags = (p.boundaries || []).slice()
   renderTagInput('skills', skillTags); renderTagInput('boundaries', boundaryTags)
   document.getElementById('edit-profile-modal').classList.add('open')
@@ -901,7 +1018,8 @@ function saveProfile() {
   api('PUT', '/profile', {
     name: document.getElementById('p-name').value.trim(),
     about: document.getElementById('p-about').value.trim(),
-    skills: skillTags, boundaries: boundaryTags
+    skills: skillTags, boundaries: boundaryTags,
+    payment_url: document.getElementById('p-payment').value.trim() || null,
   }).then(function() { loadProfile(); closeModal('edit-profile-modal') })
 }
 
@@ -994,9 +1112,58 @@ function showTab(name) {
   document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active') })
   document.getElementById('tab-' + name).classList.add('active')
   var btn = document.querySelector('nav button[data-tab="' + name + '"]'); if (btn) btn.classList.add('active')
+  if (name === 'settings') { loadTrustStatus(); loadAccessRequests(); document.getElementById('darkmode-toggle').checked = darkMode }
 }
 
 function closeModal(id) { document.getElementById(id).classList.remove('open') }
+
+function loadTrustStatus() {
+  api('GET', '/trust/status').then(function(data) {
+    if (!data) return
+    var label = document.getElementById('trust-label')
+    var desc  = document.getElementById('trust-desc')
+    var btn   = document.getElementById('trust-btn')
+    if (!label) return
+    if (data.verified) {
+      label.textContent = '\u2713 Domain verified'
+      label.style.color = 'var(--green)'
+      desc.textContent  = 'Verified ' + timeAgo(data.verified_at)
+      btn.textContent   = 'Re-verify'
+    } else {
+      label.textContent = 'Not verified'
+      label.style.color = ''
+      desc.textContent  = 'Verify domain ownership so others know this node is legitimate'
+      btn.textContent   = 'Verify'
+    }
+  })
+}
+
+function showTrustInstructions() {
+  api('GET', '/trust/token').then(function(data) {
+    if (!data) return
+    document.getElementById('trust-record-name').textContent = data.record_name
+    document.getElementById('trust-token-val').textContent   = data.record_value
+    document.getElementById('trust-instructions').style.display = 'block'
+  })
+}
+
+function runVerify() {
+  var btn = document.getElementById('run-verify-btn')
+  var result = document.getElementById('trust-result')
+  btn.disabled = true; btn.textContent = 'Checking DNS...'
+  api('POST', '/trust/verify').then(function(data) {
+    btn.disabled = false; btn.textContent = 'Check DNS & Verify'
+    if (data && data.verified) {
+      result.style.color = 'var(--green)'
+      result.textContent = '\u2713 Verified! Your domain is now trusted.'
+      loadTrustStatus()
+      document.getElementById('trust-instructions').style.display = 'none'
+    } else {
+      result.style.color = 'var(--red)'
+      result.textContent = (data && data.error) || 'Verification failed.'
+    }
+  })
+}
 </script>
 </body>
 </html>

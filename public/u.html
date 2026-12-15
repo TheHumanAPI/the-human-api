@@ -53,9 +53,11 @@
 var name = location.pathname.split('/u/')[1] || ''
 var profile = null
 
-fetch('/profile/public/' + encodeURIComponent(name))
-  .then(function(r) { return r.ok ? r.json() : Promise.reject() })
-  .then(function(p) { profile = p; render(p) })
+Promise.all([
+  fetch('/profile/public/' + encodeURIComponent(name)).then(function(r) { return r.ok ? r.json() : Promise.reject() }),
+  fetch('/trust/status').then(function(r) { return r.json() }).catch(function() { return {} })
+])
+  .then(function(results) { profile = results[0]; render(results[0], results[1]) })
   .catch(function() {
     document.getElementById('root').innerHTML =
       '<div class="error-page"><div style="font-size:40px;margin-bottom:12px">🔍</div><p>Profile not found.</p></div>'
@@ -63,10 +65,14 @@ fetch('/profile/public/' + encodeURIComponent(name))
 
 function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
 
-function render(p) {
+function render(p, trust) {
   var load = p.task_load || {}
+  var rep  = p.reputation || {}
   var skills = (p.skills||[]).map(function(s) { return '<span class="tag">'+esc(s)+'</span>' }).join('')
   var bounds = (p.boundaries||[]).map(function(b) { return '<div class="boundary"><span style="color:var(--accent)">—</span>'+esc(b)+'</div>' }).join('')
+  var verifiedBadge = (trust && trust.verified)
+    ? '<div style="margin-top:6px"><span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;background:#22c55e15;color:#22c55e;border:1px solid #22c55e30;border-radius:20px;padding:3px 10px">✓ Domain verified</span></div>'
+    : ''
 
   document.title = esc(p.name) + ' · Human Capability Protocol'
 
@@ -75,7 +81,7 @@ function render(p) {
 
     '<div class="card" style="display:flex;gap:16px;align-items:center">' +
       '<div class="avatar">'+esc((p.name||'?')[0].toUpperCase())+'</div>' +
-      '<div><div class="name">'+esc(p.name)+'</div><div class="about">'+esc(p.about||'')+'</div></div>' +
+      '<div><div class="name">'+esc(p.name)+'</div><div class="about">'+esc(p.about||'')+'</div>'+verifiedBadge+'</div>' +
     '</div>' +
 
     (skills ? '<div class="card"><div class="label">Skills</div><div class="tags">'+skills+'</div></div>' : '') +
@@ -89,6 +95,24 @@ function render(p) {
         '<div class="load-item"><div class="load-num">'+((load.in_progress)||0)+'</div><div class="load-label"><span class="dot dot-progress"></span>In Progress</div></div>' +
       '</div>' +
     '</div>' +
+
+    (rep && rep.total_tasks > 0 ?
+      '<div class="card">' +
+        '<div class="label">Reputation</div>' +
+        '<div class="load-row">' +
+          '<div class="load-item"><div class="load-num">'+(rep.completed||0)+'</div><div class="load-label">completed</div></div>' +
+          '<div class="load-item"><div class="load-num">'+(rep.completion_rate != null ? rep.completion_rate+'%' : '-')+'</div><div class="load-label">completion rate</div></div>' +
+          '<div class="load-item"><div class="load-num">'+(rep.avg_completion_hours != null ? rep.avg_completion_hours+'h' : '-')+'</div><div class="load-label">avg time</div></div>' +
+        '</div>' +
+      '</div>' : '') +
+
+    (p.payment_url ?
+      '<div class="card">' +
+        '<div class="label">Payment</div>' +
+        '<a href="'+esc(p.payment_url)+'" target="_blank" style="display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#fff;border-radius:8px;padding:10px 16px;font-size:14px;font-weight:600;text-decoration:none;margin-top:4px">' +
+          '💳 Pay '+esc(p.name)+
+        '</a>' +
+      '</div>' : '') +
 
     '<div class="card" id="request-card">' +
       '<div class="label">Send a task request</div>' +

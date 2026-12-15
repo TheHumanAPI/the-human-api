@@ -1,77 +1,156 @@
 /**
- * Example: How an AI agent interacts with The Human API
+ * HCP Agent Example
  *
- * This shows how your agent can:
- *  1. Read the human's profile (skills + boundaries)
- *  2. Assign a task
- *  3. Check task status
- *  4. Receive a webhook when the human marks it done
+ * Shows the full Human Capability Protocol flow:
+ *
+ *  1. Discover a node via /.well-known/hcp
+ *  2. Read agent.json for structured capability info
+ *  3. Request API access (if you don't have a key)
+ *  4. Assign a task with priority + due date
+ *  5. Send a message into the task thread
+ *  6. Poll for status
+ *  7. Receive a webhook when the human marks it done
+ *
+ * Run:
+ *   node examples/agent-example.js
+ *   NODE_URL=https://yourdomain.com API_KEY=hapi_... node examples/agent-example.js
  */
 
-const BASE_URL = 'http://localhost:3000'
-const API_KEY = 'hapi_your_key_here' // the human shares this with you
+const NODE_URL = process.env.NODE_URL || 'http://localhost:3000'
+const API_KEY  = process.env.API_KEY  || ''
 
-const headers = {
-  'Content-Type': 'application/json',
-  'x-api-key': API_KEY,
+// ── 1. DISCOVER ──────────────────────────────────────────────────────────────
+
+async function discoverNode() {
+  console.log(`\n🔍 Discovering node at ${NODE_URL}...`)
+  const hcp = await fetch(`${NODE_URL}/.well-known/hcp`).then(r => r.json())
+  console.log(`   Name:     ${hcp.name}`)
+  console.log(`   Skills:   ${(hcp.skills || []).join(', ') || 'none listed'}`)
+  console.log(`   Verified: ${hcp.verified ? '✓ yes' : 'no'}`)
+  console.log(`   Load:     ${hcp.task_load.pending} pending, ${hcp.task_load.in_progress} in progress`)
+  return hcp
 }
 
-// 1. Read the human's profile before assigning anything
-async function getProfile() {
-  const res = await fetch(`${BASE_URL}/profile`, { headers })
-  const profile = await res.json()
-  console.log('Working with:', profile)
-  // Check boundaries before assigning tasks
-  // e.g. if profile.boundaries includes "no work after 6pm", respect that
-  return profile
+// ── 2. READ AGENT.JSON ───────────────────────────────────────────────────────
+
+async function readAgentJson() {
+  console.log(`\n📋 Reading agent.json...`)
+  const agent = await fetch(`${NODE_URL}/agent.json`).then(r => r.json())
+  console.log(`   Accepting tasks: ${agent.availability.accepting_tasks}`)
+  console.log(`   Payment URL:     ${agent.payment_url || 'not set'}`)
+  if (agent.boundaries.length) {
+    console.log(`   Boundaries:`)
+    agent.boundaries.forEach(b => console.log(`     — ${b}`))
+  }
+  return agent
 }
 
-// 2. Assign a task to the human
-async function assignTask() {
-  const res = await fetch(`${BASE_URL}/tasks`, {
+// ── 3. REQUEST ACCESS ────────────────────────────────────────────────────────
+
+async function requestAccess() {
+  console.log(`\n🔑 No API key — requesting access...`)
+  const res = await fetch(`${NODE_URL}/access/request`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      from_name: 'my-hcp-agent',
+      from_node: 'https://my-agent.example.com',
+      reason: 'I need to assign tasks for automated code review workflows.',
+    }),
+  }).then(r => r.json())
+  console.log(`   Request submitted. ID: ${res.id}`)
+  console.log(`   The node owner will approve it in their UI.`)
+  console.log(`   Once approved, re-run with: API_KEY=<key> node examples/agent-example.js\n`)
+}
+
+// ── 4. ASSIGN A TASK ─────────────────────────────────────────────────────────
+
+async function assignTask(headers) {
+  console.log(`\n📝 Assigning task...`)
+  const due = new Date(Date.now() + 86400000 * 2).toISOString().split('T')[0]
+  const res = await fetch(`${NODE_URL}/tasks`, {
     method: 'POST',
     headers,
     body: JSON.stringify({
-      title: 'Review the landing page copy',
-      description: 'Check the hero section and make sure the tone matches our brand guidelines.',
-      assigned_by: 'my-ai-agent',
-      callback_url: 'https://your-agent-server.com/webhook/task-done', // optional: get notified when done
+      title: 'Review the auth module PR',
+      description: 'PR #142 — covers login, token refresh, and session expiry. Check for security issues.',
+      assigned_by: 'my-hcp-agent',
+      priority: 'urgent',
+      due_date: due,
+      callback_url: 'https://my-agent.example.com/webhook/task-done',
     }),
-  })
-  const data = await res.json()
-  console.log('Task created:', data.id)
-  return data.id
+  }).then(r => r.json())
+  console.log(`   Task ID: ${res.id}`)
+  return res.id
 }
 
-// 3. Check on a specific task
-async function checkTask(taskId) {
-  const res = await fetch(`${BASE_URL}/tasks/${taskId}`, { headers })
-  const task = await res.json()
-  console.log(`Task "${task.title}" is: ${task.status}`)
+// ── 5. SEND A MESSAGE ────────────────────────────────────────────────────────
+
+async function sendMessage(taskId, headers) {
+  console.log(`\n💬 Sending a message into the task thread...`)
+  await fetch(`${NODE_URL}/tasks/${taskId}/messages`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      body: 'Focus on the token refresh logic in auth/refresh.js — there was a race condition in the last version.',
+      author: 'my-hcp-agent',
+    }),
+  })
+  console.log(`   Message sent.`)
+}
+
+// ── 6. POLL FOR STATUS ───────────────────────────────────────────────────────
+
+async function pollTask(taskId, headers) {
+  console.log(`\n🔄 Polling task status...`)
+  const task = await fetch(`${NODE_URL}/tasks/${taskId}`, { headers }).then(r => r.json())
+  console.log(`   Status:   ${task.status}`)
+  console.log(`   Messages: ${task.messages.length}`)
+  if (task.result) console.log(`   Result:   ${task.result}`)
   return task
 }
 
-// 4. Check all pending tasks
-async function getPendingTasks() {
-  const res = await fetch(`${BASE_URL}/tasks?status=pending`, { headers })
-  const tasks = await res.json()
-  console.log(`${tasks.length} pending tasks`)
-  return tasks
-}
-
-// --- Webhook receiver (on your agent's server) ---
-// When the human marks a task done/rejected, you'll receive a POST like this:
+// ── 7. WEBHOOK RECEIVER ──────────────────────────────────────────────────────
 //
-// POST https://your-agent-server.com/webhook/task-done
-// {
-//   "task_id": "uuid-here",
-//   "title": "Review the landing page copy",
-//   "status": "done"
-// }
+// On your server, handle the callback like this:
+//
+//   app.post('/webhook/task-done', (req, res) => {
+//     const { task_id, title, status, result } = req.body
+//     console.log(`Task "${title}" → ${status}`)
+//     if (result) console.log(`Result: ${result}`)
+//     res.sendStatus(200)
+//   })
+//
+// Webhooks are retried with exponential backoff if your server is down:
+//   10s → 30s → 2m → 10m → 1h
+
+// ── MAIN ─────────────────────────────────────────────────────────────────────
 
 ;(async () => {
-  await getProfile()
-  const taskId = await assignTask()
-  await checkTask(taskId)
-  await getPendingTasks()
+  try {
+    const hcp = await discoverNode()
+    await readAgentJson()
+
+    if (hcp.task_load.pending > 10) {
+      console.log(`\n⚠️  Node has ${hcp.task_load.pending} pending tasks — too busy right now.`)
+      return
+    }
+
+    if (!API_KEY) {
+      await requestAccess()
+      return
+    }
+
+    const headers = { 'Content-Type': 'application/json', 'x-api-key': API_KEY }
+    const taskId = await assignTask(headers)
+    await sendMessage(taskId, headers)
+    await pollTask(taskId, headers)
+
+    console.log(`\n✅ Done. The human will be notified via push notification.`)
+    console.log(`   Track: ${NODE_URL}/tasks/${taskId}\n`)
+
+  } catch (err) {
+    console.error(`\n❌ ${err.message}\n`)
+    process.exit(1)
+  }
 })()

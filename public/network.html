@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>HCP Network</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg: #0a0a0a; --surface: #111; --border: #1e1e1e; --text: #f0f0f0; --muted: #666; --accent: #7c6af7; --accent-dim: #7c6af720; --green: #22c55e; --radius: 12px; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px 60px; }
+    .wrap { width: 100%; max-width: 600px; }
+    h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: var(--muted); margin-bottom: 28px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 10px; display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--text); transition: border-color .15s; }
+    .card:hover { border-color: var(--accent); }
+    .avatar { width: 44px; height: 44px; border-radius: 50%; background: var(--accent-dim); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+    .node-name { font-size: 15px; font-weight: 600; }
+    .node-url { font-size: 12px; color: var(--muted); }
+    .node-about { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .badge { font-size: 11px; background: #22c55e15; color: var(--green); border: 1px solid #22c55e30; border-radius: 20px; padding: 2px 8px; margin-left: 6px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    .tag { background: var(--accent-dim); color: var(--accent); font-size: 11px; padding: 2px 8px; border-radius: 20px; }
+    .empty { text-align: center; color: var(--muted); padding: 60px 20px; }
+    .add-form { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; }
+    .add-form input { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; padding: 10px 12px; font-family: inherit; outline: none; margin-bottom: 10px; }
+    .add-form input:focus { border-color: var(--accent); }
+    .btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 10px 18px; font-size: 14px; font-weight: 600; cursor: pointer; width: 100%; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .powered { font-size: 12px; color: var(--muted); margin-top: 28px; }
+    .powered a { color: var(--accent); text-decoration: none; }
+    label { display: block; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:4px">
+    <div style="font-size:24px">⬡</div>
+    <h1>HCP Network</h1>
+  </div>
+  <p class="sub">Known Human Capability Protocol nodes. Each is independently hosted and owned by its operator.</p>
+
+  <div class="add-form">
+    <label>Add a node</label>
+    <input id="node-url-input" type="url" placeholder="https://yourdomain.com" />
+    <button class="btn" id="add-btn" onclick="addNode()">Discover Node →</button>
+    <div id="add-result" style="font-size:13px;margin-top:8px"></div>
+  </div>
+
+  <div id="nodes-list"><div class="empty">Loading...</div></div>
+  <p class="powered">Powered by <a href="https://github.com/TheHumanAPI/the-human-api" target="_blank">Human Capability Protocol</a></p>
+</div>
+
+<script>
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+function renderNodes(nodes) {
+  var el = document.getElementById('nodes-list')
+  if (!nodes.length) {
+    el.innerHTML = '<div class="empty">No nodes discovered yet.<br/>Add one above.</div>'
+    return
+  }
+  el.innerHTML = nodes.map(function(n) {
+    var skills = (n.skills||[]).slice(0,5).map(function(s) { return '<span class="tag">'+esc(s)+'</span>' }).join('')
+    var verified = n.verified ? '<span class="badge">✓ verified</span>' : ''
+    return '<a class="card" href="'+esc(n.node_url)+'/u/'+esc(n.name||'')+'" target="_blank">' +
+      '<div class="avatar">'+esc((n.name||'?')[0].toUpperCase())+'</div>' +
+      '<div style="flex:1;min-width:0">' +
+        '<div style="display:flex;align-items:center;flex-wrap:wrap">' +
+          '<span class="node-name">'+esc(n.name||'Unknown')+'</span>'+verified+
+        '</div>' +
+        '<div class="node-url">'+esc(n.node_url)+'</div>' +
+        (n.about ? '<div class="node-about">'+esc(n.about)+'</div>' : '') +
+        (skills ? '<div class="tags">'+skills+'</div>' : '') +
+      '</div>' +
+    '</a>'
+  }).join('')
+}
+
+fetch('/network/nodes')
+  .then(function(r) { return r.json() })
+  .then(renderNodes)
+  .catch(function() { document.getElementById('nodes-list').innerHTML = '<div class="empty">Could not load nodes.</div>' })
+
+function addNode() {
+  var url = document.getElementById('node-url-input').value.trim()
+  if (!url) return
+  var btn = document.getElementById('add-btn')
+  var result = document.getElementById('add-result')
+  btn.disabled = true; btn.textContent = 'Discovering...'
+  result.textContent = ''
+
+  fetch('/network/discover', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ node_url: url })
+  })
+  .then(function(r) { return r.json() })
+  .then(function(data) {
+    btn.disabled = false; btn.textContent = 'Discover Node →'
+    if (data.error) { result.style.color = 'var(--red,#ef4444)'; result.textContent = data.error; return }
+    result.style.color = 'var(--green)'
+    result.textContent = '✓ Added ' + (data.name || url)
+    document.getElementById('node-url-input').value = ''
+    fetch('/network/nodes').then(function(r) { return r.json() }).then(renderNodes)
+  })
+  .catch(function() {
+    btn.disabled = false; btn.textContent = 'Discover Node →'
+    result.style.color = 'var(--red,#ef4444)'; result.textContent = 'Could not reach that node.'
+  })
+}
+</script>
+</body>
+</html>

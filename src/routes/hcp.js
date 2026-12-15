@@ -26,6 +26,8 @@ router.get('/', (req, res) => {
   const load = { pending: 0, in_progress: 0 }
   taskLoad.forEach(r => { load[r.status] = r.count })
 
+  const trust = db.prepare('SELECT verified, verified_at FROM node_trust WHERE id = 1').get()
+
   res.json({
     protocol: 'hcp',
     version: '0.1',
@@ -37,6 +39,8 @@ router.get('/', (req, res) => {
     skills: profile ? JSON.parse(profile.skills) : [],
     boundaries: profile ? JSON.parse(profile.boundaries) : [],
     task_load: load,
+    verified: !!trust?.verified,
+    verified_at: trust?.verified_at || null,
   })
 })
 
