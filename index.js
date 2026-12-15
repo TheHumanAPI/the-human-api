@@ -21,7 +21,7 @@ app.use('/tasks', require('./src/routes/tasks'))
 app.use('/push', require('./src/routes/push'))
 
 // Catch-all: serve the UI for any non-API route
-app.get('*', (req, res) => {
+app.get('*path', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'))
 })
 

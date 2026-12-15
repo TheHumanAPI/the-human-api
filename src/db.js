@@ -46,12 +46,11 @@ db.exec(`
 `)
 
 // Seed VAPID keys on first run
-let vapid = db.prepare('SELECT * FROM vapid_keys WHERE id = 1').get()
-if (!vapid) {
+if (!db.prepare('SELECT id FROM vapid_keys WHERE id = 1').get()) {
   const keys = webpush.generateVAPIDKeys()
   db.prepare('INSERT INTO vapid_keys (id, public_key, private_key) VALUES (1, ?, ?)').run(keys.publicKey, keys.privateKey)
-  vapid = keys
 }
+const vapid = db.prepare('SELECT * FROM vapid_keys WHERE id = 1').get()
 webpush.setVapidDetails('mailto:human@localhost', vapid.public_key, vapid.private_key)
 
 // Seed a default API key on first run
