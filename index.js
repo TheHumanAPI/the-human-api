@@ -1,3 +1,4 @@
+try { require('dotenv').config() } catch {}
 require('./src/db') // init DB + print API key on first run
 
 const express = require('express')
@@ -32,6 +33,25 @@ app.use('/access', require('./src/routes/access'))
 // ── NETWORK DIRECTORY ────────────────────────────────────────────────────────
 
 app.get('/network', (req, res) => res.sendFile(path.join(__dirname, 'public', 'network.html')))
+
+// Seed well-known public nodes on first run
+const SEED_NODES = [
+  'https://demo.thehumanapi.com',
+]
+setImmediate(async () => {
+  for (const url of SEED_NODES) {
+    const exists = db.prepare('SELECT node_url FROM known_nodes WHERE node_url = ?').get(url)
+    if (exists) continue
+    try {
+      const data = await fetch(`${url}/.well-known/hcp`, { signal: AbortSignal.timeout(4000) }).then(r => r.json())
+      if (data.protocol === 'hcp') {
+        db.prepare(`INSERT OR IGNORE INTO known_nodes (node_url, name, about, skills, verified, last_seen)
+          VALUES (?, ?, ?, ?, ?, datetime('now'))`)
+          .run(url, data.name || null, data.about || null, JSON.stringify(data.skills || []), data.verified ? 1 : 0)
+      }
+    } catch {}
+  }
+})
 
 app.get('/network/nodes', (req, res) => {
   const nodes = db.prepare('SELECT * FROM known_nodes ORDER BY last_seen DESC').all()

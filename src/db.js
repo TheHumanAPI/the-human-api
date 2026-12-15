@@ -3,7 +3,7 @@ const { randomUUID } = require('crypto')
 const path = require('path')
 const webpush = require('web-push')
 
-const db = new Database(path.join(__dirname, '..', 'human.db'))
+const db = new Database(process.env.DB_PATH || path.join(__dirname, '..', 'human.db'))
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS profile (

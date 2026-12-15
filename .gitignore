@@ -1,3 +1,5 @@
 node_modules/
 human.db
+*.db
 .env
+/data/

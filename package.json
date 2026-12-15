@@ -1,7 +1,7 @@
 {
   "name": "the-human-api",
   "version": "1.0.0",
-  "description": "A REST API for humans. Let AI agents assign you tasks, check your progress, and respect your boundaries.",
+  "description": "An open protocol for human capability. AI agents discover what you can do, request your help, and respect your terms.",
   "main": "index.js",
   "scripts": {
     "start": "node index.js"
@@ -10,15 +10,16 @@
     "type": "git",
     "url": "git+https://github.com/TheHumanAPI/the-human-api.git"
   },
-  "keywords": [],
+  "keywords": ["hcp", "human-capability-protocol", "ai-agents", "mcp", "self-hosted"],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "bugs": {
     "url": "https://github.com/TheHumanAPI/the-human-api/issues"
   },
   "homepage": "https://github.com/TheHumanAPI/the-human-api#readme",
   "dependencies": {
     "better-sqlite3": "^11.10.0",
+    "dotenv": "^16.4.5",
     "express": "^5.3.0",
     "uuid": "^14.0.3",
     "web-push": "^3.6.7"

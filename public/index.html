@@ -270,7 +270,7 @@
     <!-- TASKS TAB -->
     <div id="tab-tasks" class="section active">
       <div id="list-view">
-        <div id="stats-card" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        <div id="stats-card" style="display:none;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;grid-template-columns:repeat(3,1fr);gap:8px">
           <div style="text-align:center"><div id="stat-week" style="font-size:22px;font-weight:700">-</div><div style="font-size:11px;color:var(--muted)">done this week</div></div>
           <div style="text-align:center"><div id="stat-rate" style="font-size:22px;font-weight:700">-</div><div style="font-size:11px;color:var(--muted)">completion rate</div></div>
           <div style="text-align:center"><div id="stat-avg" style="font-size:22px;font-weight:700">-</div><div style="font-size:11px;color:var(--muted)">avg hours</div></div>
@@ -529,6 +529,7 @@ function loadStats() {
     var card = document.getElementById('stats-card')
     if (card) {
       card.style.display = 'grid'
+      card.style.gridTemplateColumns = 'repeat(3,1fr)'
       document.getElementById('stat-week').textContent = r.completed_this_week ?? '-'
       document.getElementById('stat-rate').textContent = r.completion_rate != null ? r.completion_rate + '%' : '-'
       document.getElementById('stat-avg').textContent = r.avg_completion_hours != null ? r.avg_completion_hours + 'h' : '-'
@@ -600,7 +601,7 @@ function renderWizTags(type, tags) {
   if (!container) return
   container.innerHTML = tags.map(function(t, i) {
     return '<span class="tag">'+esc(t)+'<button type="button" onclick="removeWizTag(\''+type+'\','+i+')">x</button></span>'
-  }).join('') + '<input id="'+rawId+'" type="text" placeholder="'+ph+'" onkeydown="handle'+(type==='skills'?'WizTag':'WizBound')+'(event)" />'
+  }).join('') + '<input id="'+rawId+'" type="text" placeholder="'+ph+'" onkeydown="'+(type==='skills'?'handleWizTag':'handleWizBound')+'(event)" />'
 }
 
 function removeWizTag(type, i) {
@@ -676,6 +677,11 @@ function api(method, path, body) {
 
 function connectSSE() {
   var es = new EventSource('/tasks/events?key=' + encodeURIComponent(API_KEY))
+  es.addEventListener('access:request', function(e) {
+    var d = JSON.parse(e.data)
+    loadAccessRequests()
+    notify('🔑', 'Access request from ' + d.from_name)
+  })
   es.addEventListener('task:new', function(e) {
     var task = JSON.parse(e.data); tasks.unshift(task); renderTasks()
     if (desktopNotifEnabled) desktopNotify('New task assigned', task.title)

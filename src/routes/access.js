@@ -3,6 +3,11 @@ const { randomUUID } = require('crypto')
 const db = require('../db')
 const auth = require('../middleware/auth')
 
+// Broadcast via tasks SSE
+function broadcast(event, data) {
+  try { require('./tasks').broadcast(event, data) } catch {}
+}
+
 // POST /access/request — public, no auth needed
 router.post('/request', (req, res) => {
   const { from_name, from_node, reason } = req.body
@@ -11,6 +16,10 @@ router.post('/request', (req, res) => {
   const id = randomUUID()
   db.prepare('INSERT INTO access_requests (id, from_name, from_node, reason) VALUES (?, ?, ?, ?)')
     .run(id, from_name.trim(), from_node ?? null, reason ?? null)
+
+  // Notify the UI in real time
+  const pending = db.prepare("SELECT COUNT(*) as n FROM access_requests WHERE status = 'pending'").get().n
+  broadcast('access:request', { id, from_name: from_name.trim(), pending })
 
   res.status(201).json({ id, message: 'Access request submitted. The node owner will review it.' })
 })

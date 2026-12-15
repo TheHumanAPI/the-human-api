@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: the-human-api
+    runtime: node
+    buildCommand: npm install
+    startCommand: node index.js
+    envVars:
+      - key: NODE_URL
+        sync: false
+      - key: PORT
+        value: 3000
+    disk:
+      name: data
+      mountPath: /data
+      sizeGB: 1

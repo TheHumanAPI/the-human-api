@@ -309,5 +309,6 @@ router.get('/:id/history', auth, (req, res) => {
 })
 
 module.exports = router
+module.exports.broadcast        = broadcast
 module.exports.runWebhookWorker = runWebhookWorker
 module.exports.runExpiryCheck  = runExpiryCheck
