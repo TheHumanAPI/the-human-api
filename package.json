@@ -1,0 +1,26 @@
+{
+  "name": "the-human-api",
+  "version": "1.0.0",
+  "description": "A REST API for humans. Let AI agents assign you tasks, check your progress, and respect your boundaries.",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheHumanAPI/the-human-api.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/TheHumanAPI/the-human-api/issues"
+  },
+  "homepage": "https://github.com/TheHumanAPI/the-human-api#readme",
+  "dependencies": {
+    "better-sqlite3": "^13.2.0",
+    "express": "^5.3.0",
+    "uuid": "^14.0.3",
+    "web-push": "^4.0.0"
+  }
+}
