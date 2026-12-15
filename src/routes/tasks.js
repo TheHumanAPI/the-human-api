@@ -86,11 +86,11 @@ function broadcast(event, data) {
   sseClients.forEach(client => client.write(msg))
 }
 
-async function pushNotify(title, body) {
+async function pushNotify(title, body, taskId) {
   const subs = db.prepare('SELECT subscription FROM push_subscriptions').all()
   await Promise.allSettled(
     subs.map(row =>
-      webpush.sendNotification(JSON.parse(row.subscription), JSON.stringify({ title, body }))
+      webpush.sendNotification(JSON.parse(row.subscription), JSON.stringify({ title, body, taskId }))
         .catch(err => {
           if (err.statusCode === 410) {
             const sub = JSON.parse(row.subscription)
@@ -134,7 +134,7 @@ router.post('/request', (req, res) => {
 
   const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id)
   broadcast('task:new', task)
-  pushNotify(`New request from ${from}`, title).catch(() => {})
+  pushNotify(`New request from ${from}`, title, id).catch(() => {})
 
   res.status(201).json({ id, message: 'Request sent.' })
 })
@@ -174,7 +174,7 @@ router.post('/', auth, (req, res) => {
 
   const task = db.prepare('SELECT * FROM tasks WHERE id = ?').get(id)
   broadcast('task:new', task)
-  pushNotify('New task assigned', `${assigned_by ? assigned_by + ': ' : ''}${title}`).catch(() => {})
+  pushNotify('New task assigned', `${assigned_by ? assigned_by + ': ' : ''}${title}`, id).catch(() => {})
 
   res.status(201).json({ id, message: 'Task created.' })
 })

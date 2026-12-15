@@ -715,7 +715,18 @@ function connectSSE() {
   es.onerror = function() { document.getElementById('live-dot').style.display = 'none'; es.close(); setTimeout(connectSSE, 3000) }
 }
 
-function loadTasks() { api('GET', '/tasks').then(function(data) { tasks = data || []; renderTasks() }) }
+function loadTasks() {
+  api('GET', '/tasks').then(function(data) {
+    tasks = Array.isArray(data) ? data : []
+    renderTasks()
+    var taskId = new URLSearchParams(location.search).get('task')
+    if (taskId) {
+      history.replaceState(null, '', location.pathname)
+      if (tasks.some(function(task) { return task.id === taskId })) openDetail(taskId)
+      else notify('X', 'This task is no longer available')
+    }
+  })
+}
 
 function filterTasks(status, btn) {
   currentFilter = status
