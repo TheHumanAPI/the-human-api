@@ -162,6 +162,62 @@
     .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; animation: pulse 2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
 
+    /* THREAD */
+    .thread { margin-top: 12px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .thread-msg { display: flex; gap: 8px; margin-bottom: 10px; }
+    .thread-msg:last-child { margin-bottom: 0; }
+    .msg-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; flex-shrink: 0; color: var(--muted); }
+    .msg-avatar.human { background: var(--accent-dim); color: var(--accent); }
+    .msg-avatar.event { background: transparent; color: var(--muted); font-size: 14px; }
+    .msg-body { flex: 1; }
+    .msg-author { font-size: 11px; font-weight: 600; color: var(--muted); margin-bottom: 2px; }
+    .msg-text { font-size: 13px; color: var(--text); line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+    .msg-text.event { font-size: 12px; color: var(--muted); font-style: italic; }
+    .msg-time { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .thread-reply { display: flex; gap: 8px; margin-top: 10px; align-items: flex-end; }
+    .thread-reply textarea { min-height: 36px; max-height: 120px; padding: 8px 10px; font-size: 13px; resize: none; flex: 1; }
+    .result-banner { background: #22c55e10; border: 1px solid #22c55e30; border-radius: 8px; padding: 8px 12px; margin-top: 10px; font-size: 13px; color: var(--green); }
+    .result-banner span { font-weight: 600; }
+
+    /* DETAIL VIEW */
+    #detail-view { display: none; flex-direction: column; height: 100%; }
+    #detail-view.active { display: flex; }
+    .detail-back { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); background: none; border: none; cursor: pointer; padding: 0; margin-bottom: 16px; }
+    .detail-back:hover { color: var(--text); }
+    .detail-title { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+    .detail-meta { font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+    .detail-section { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin: 16px 0 8px; }
+    .status-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+    .status-btn { font-size: 12px; font-weight: 500; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--border); background: none; color: var(--muted); cursor: pointer; transition: all .15s; }
+    .status-btn:hover { border-color: var(--accent); color: var(--text); }
+    .status-btn.active-status { border-color: var(--accent); background: var(--accent-dim); color: var(--accent); }
+    .history-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .history-item:last-child { border-bottom: none; }
+    .history-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex-shrink: 0; }
+
+    /* VIEW TOGGLE */
+    .view-toggle { display: flex; gap: 4px; margin-left: auto; }
+    .view-btn { background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; cursor: pointer; color: var(--muted); font-size: 12px; transition: all .15s; }
+    .view-btn.active { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+
+    /* BOARD VIEW */
+    .board { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .board-col-title { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+    .board-col-count { background: var(--border); border-radius: 10px; padding: 1px 6px; font-size: 10px; }
+    .board .card { margin-bottom: 8px; cursor: pointer; }
+    .board .card:hover { border-color: var(--accent); }
+    @media (max-width: 480px) { .board { grid-template-columns: 1fr; } }
+
+    .msg-actions { display: flex; gap: 6px; margin-left: auto; opacity: 0; transition: opacity .15s; flex-shrink: 0; padding-top: 2px; }
+    .thread-msg:hover .msg-actions { opacity: 1; }
+    .msg-action-btn { background: none; border: none; font-size: 11px; color: var(--muted); cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+    .msg-action-btn:hover { color: var(--text); background: var(--border); }
+    .msg-action-btn.danger:hover { color: var(--red); background: #ef444415; }
+    .msg-edit-input { width: 100%; background: var(--bg); border: 1px solid var(--accent); border-radius: 6px; color: var(--text); font-size: 13px; padding: 6px 8px; font-family: inherit; resize: none; min-height: 36px; outline: none; }
+
+    /* DONE MODAL */
+    #done-result { min-height: 60px; }
+
     /* SCROLLBAR */
     ::-webkit-scrollbar { width: 4px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -213,14 +269,27 @@
   <main>
     <!-- TASKS TAB -->
     <div id="tab-tasks" class="section active">
-      <div class="filter-bar">
-        <button class="filter-btn active" onclick="filterTasks('all', this)">All</button>
-        <button class="filter-btn" onclick="filterTasks('pending', this)">Pending</button>
-        <button class="filter-btn" onclick="filterTasks('in_progress', this)">In Progress</button>
-        <button class="filter-btn" onclick="filterTasks('done', this)">Done</button>
-        <button class="filter-btn" onclick="filterTasks('rejected', this)">Rejected</button>
+      <div id="list-view">
+        <div class="filter-bar">
+          <button class="filter-btn active" onclick="filterTasks('all', this)">All</button>
+          <button class="filter-btn" onclick="filterTasks('pending', this)">Pending</button>
+          <button class="filter-btn" onclick="filterTasks('in_progress', this)">In Progress</button>
+          <button class="filter-btn" onclick="filterTasks('done', this)">Done</button>
+          <button class="filter-btn" onclick="filterTasks('rejected', this)">Rejected</button>
+          <div class="view-toggle">
+            <button class="view-btn active" id="view-list-btn" onclick="setView('list')" title="List">&#9776;</button>
+            <button class="view-btn" id="view-board-btn" onclick="setView('board')" title="Board">&#9783;</button>
+          </div>
+        </div>
+        <div id="tasks-list"></div>
       </div>
-      <div id="tasks-list"></div>
+      <div id="detail-view">
+        <button class="detail-back" onclick="closeDetail()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          Back
+        </button>
+        <div id="detail-content"></div>
+      </div>
     </div>
 
     <!-- PROFILE TAB -->
@@ -278,6 +347,42 @@
   </main>
 </div>
 
+<!-- SETUP WIZARD -->
+<div class="modal-overlay" id="wizard-modal">
+  <div class="modal" onclick="event.stopPropagation()" style="max-width:520px">
+    <div class="modal-handle"></div>
+    <div id="wizard-step-1">
+      <div style="text-align:center;margin-bottom:24px">
+        <div style="font-size:40px;margin-bottom:12px">👋</div>
+        <div class="modal-title" style="margin-bottom:6px">Welcome to your node</div>
+        <p style="font-size:13px;color:var(--muted)">Set up your public profile. This is what people and AI agents see when they discover you.</p>
+      </div>
+      <div class="form-group">
+        <label>Your name</label>
+        <input id="wiz-name" type="text" placeholder="Alex" />
+      </div>
+      <div class="form-group">
+        <label>One line about you</label>
+        <textarea id="wiz-about" placeholder="Full-stack dev, available Mon–Fri 9am–6pm." style="min-height:60px"></textarea>
+      </div>
+      <div class="form-group">
+        <label>Skills <span style="color:var(--muted);font-weight:400;text-transform:none">(press Enter to add)</span></label>
+        <div class="tag-input" id="wiz-skills-input" onclick="document.getElementById('wiz-skills-raw').focus()">
+          <input id="wiz-skills-raw" type="text" placeholder="e.g. JavaScript, design, writing" onkeydown="handleWizTag(event)" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Boundaries <span style="color:var(--muted);font-weight:400;text-transform:none">(what you won't do)</span></label>
+        <div class="tag-input" id="wiz-bounds-input" onclick="document.getElementById('wiz-bounds-raw').focus()">
+          <input id="wiz-bounds-raw" type="text" placeholder="e.g. No tasks after 6pm" onkeydown="handleWizBound(event)" />
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="saveWizard()" style="width:100%;justify-content:center;padding:13px">Save &amp; Go Live →</button>
+      <button class="btn btn-ghost" onclick="closeModal('wizard-modal')" style="width:100%;justify-content:center;padding:10px;margin-top:8px">Skip for now</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADD TASK MODAL -->
 <div class="modal-overlay" id="add-task-modal" onclick="closeModal('add-task-modal')">
   <div class="modal" onclick="event.stopPropagation()">
@@ -332,6 +437,20 @@
   </div>
 </div>
 
+<!-- MARK DONE MODAL -->
+<div class="modal-overlay" id="done-modal" onclick="closeModal('done-modal')">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Complete Task</div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Optionally leave a result message — this gets sent back to the agent in the webhook.</p>
+    <div class="form-group">
+      <label>Result / Output</label>
+      <textarea id="done-result" placeholder="e.g. PR #42 opened, deployed to staging, here is the output..."></textarea>
+    </div>
+    <button class="btn btn-green" onclick="submitDone()" style="width:100%;justify-content:center;padding:12px">Mark as Done</button>
+  </div>
+</div>
+
 <!-- NOTIFICATION BAR -->
 <div id="notif-bar">
   <span id="notif-icon">🔔</span>
@@ -342,35 +461,79 @@
 var API_KEY = localStorage.getItem('hapi_key') || ''
 var tasks = []
 var currentFilter = 'all'
+var currentView = 'list'
 var profileData = null
 var skillTags = []
 var boundaryTags = []
 var deferredInstall = null
 var keyVisible = false
 var desktopNotifEnabled = localStorage.getItem('hapi_desktop') === '1'
+var pendingDoneTaskId = null
+var openTaskId = null
 
 window.addEventListener('load', function() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function(){})
-  if (API_KEY) {
-    document.getElementById('setup-screen').style.display = 'none'
-    init()
-  }
+  if (API_KEY) { document.getElementById('setup-screen').style.display = 'none'; init() }
   window.addEventListener('beforeinstallprompt', function(e) {
-    e.preventDefault()
-    deferredInstall = e
+    e.preventDefault(); deferredInstall = e
     document.getElementById('install-btn').style.display = 'inline-flex'
   })
   if (desktopNotifEnabled) document.getElementById('desktop-toggle').checked = true
-  document.getElementById('key-input').addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') saveKey()
-  })
+  document.getElementById('key-input').addEventListener('keydown', function(e) { if (e.key === 'Enter') saveKey() })
 })
 
-function init() {
-  connectSSE()
-  loadTasks()
-  loadProfile()
-  checkPushStatus()
+function init() { connectSSE(); loadTasks(); loadProfile(); checkPushStatus() }
+
+var wizSkills = []
+var wizBounds = []
+
+function renderWizTags(type, tags) {
+  var id = type === 'skills' ? 'wiz-skills-input' : 'wiz-bounds-input'
+  var rawId = type === 'skills' ? 'wiz-skills-raw' : 'wiz-bounds-raw'
+  var ph = type === 'skills' ? 'e.g. JavaScript, design' : 'e.g. No tasks after 6pm'
+  var container = document.getElementById(id)
+  if (!container) return
+  container.innerHTML = tags.map(function(t, i) {
+    return '<span class="tag">'+esc(t)+'<button type="button" onclick="removeWizTag(\''+type+'\','+i+')">x</button></span>'
+  }).join('') + '<input id="'+rawId+'" type="text" placeholder="'+ph+'" onkeydown="handle'+(type==='skills'?'WizTag':'WizBound')+'(event)" />'
+}
+
+function removeWizTag(type, i) {
+  if (type === 'skills') wizSkills.splice(i,1); else wizBounds.splice(i,1)
+  renderWizTags(type, type === 'skills' ? wizSkills : wizBounds)
+}
+
+function handleWizTag(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault(); var v = e.target.value.trim().replace(/,$/,'')
+    if (v) { wizSkills.push(v); e.target.value = ''; renderWizTags('skills', wizSkills) }
+  } else if (e.key === 'Backspace' && !e.target.value && wizSkills.length) {
+    wizSkills.pop(); renderWizTags('skills', wizSkills)
+  }
+}
+
+function handleWizBound(e) {
+  if (e.key === 'Enter' || e.key === ',') {
+    e.preventDefault(); var v = e.target.value.trim().replace(/,$/,'')
+    if (v) { wizBounds.push(v); e.target.value = ''; renderWizTags('bounds', wizBounds) }
+  } else if (e.key === 'Backspace' && !e.target.value && wizBounds.length) {
+    wizBounds.pop(); renderWizTags('bounds', wizBounds)
+  }
+}
+
+function saveWizard() {
+  var name = document.getElementById('wiz-name').value.trim()
+  if (!name) { document.getElementById('wiz-name').focus(); return }
+  api('PUT', '/profile', {
+    name: name,
+    about: document.getElementById('wiz-about').value.trim(),
+    skills: wizSkills,
+    boundaries: wizBounds,
+  }).then(function() {
+    loadProfile()
+    closeModal('wizard-modal')
+    notify('OK', 'Profile saved! Share ' + location.origin + '/u/' + encodeURIComponent(name))
+  })
 }
 
 function saveKey() {
@@ -378,134 +541,300 @@ function saveKey() {
   if (!val) return
   fetch('/tasks', { headers: { 'x-api-key': val } }).then(function(res) {
     if (!res.ok) { notify('X', 'Invalid API key'); return }
-    API_KEY = val
-    localStorage.setItem('hapi_key', val)
-    document.getElementById('setup-screen').style.display = 'none'
-    init()
+    API_KEY = val; localStorage.setItem('hapi_key', val)
+    document.getElementById('setup-screen').style.display = 'none'; init()
   })
 }
-
-function pasteKey() {
-  navigator.clipboard.readText().then(function(t) {
-    document.getElementById('key-input').value = t
-  }).catch(function(){})
-}
-
-function logout() {
-  localStorage.removeItem('hapi_key')
-  location.reload()
-}
-
-function toggleKeyVisibility() {
-  keyVisible = !keyVisible
-  document.getElementById('key-display-val').textContent = keyVisible ? API_KEY : '................'
-}
-
-function copyKey() {
-  navigator.clipboard.writeText(API_KEY).then(function() { notify('OK', 'API key copied') })
-}
+function pasteKey() { navigator.clipboard.readText().then(function(t) { document.getElementById('key-input').value = t }).catch(function(){}) }
+function logout() { localStorage.removeItem('hapi_key'); location.reload() }
+function toggleKeyVisibility() { keyVisible = !keyVisible; document.getElementById('key-display-val').textContent = keyVisible ? API_KEY : '................' }
+function copyKey() { navigator.clipboard.writeText(API_KEY).then(function() { notify('OK', 'API key copied') }) }
 
 function api(method, path, body) {
   return fetch(path, {
     method: method,
     headers: { 'Content-Type': 'application/json', 'x-api-key': API_KEY },
     body: body ? JSON.stringify(body) : undefined
-  }).then(function(res) {
-    if (res.status === 403) { logout(); return }
-    return res.json()
-  })
+  }).then(function(res) { if (res.status === 403) { logout(); return }; return res.json() })
 }
 
 function connectSSE() {
   var es = new EventSource('/tasks/events?key=' + encodeURIComponent(API_KEY))
   es.addEventListener('task:new', function(e) {
-    var task = JSON.parse(e.data)
-    tasks.unshift(task)
-    renderTasks()
+    var task = JSON.parse(e.data); tasks.unshift(task); renderTasks()
     if (desktopNotifEnabled) desktopNotify('New task assigned', task.title)
     notify('robot', (task.assigned_by ? task.assigned_by + ': ' : '') + task.title)
   })
   es.addEventListener('task:updated', function(e) {
-    var updated = JSON.parse(e.data)
-    tasks = tasks.map(function(t) { return t.id === updated.id ? updated : t })
+    var updated = JSON.parse(e.data); var msgs = updated.messages; delete updated.messages
+    tasks = tasks.map(function(t) {
+      if (t.id !== updated.id) return t
+      var merged = Object.assign({}, t, updated); if (msgs) merged._messages = msgs; return merged
+    })
     renderTasks()
+    if (openTaskId === updated.id) renderDetail(tasks.find(function(t) { return t.id === updated.id }))
   })
   es.addEventListener('task:deleted', function(e) {
-    var d = JSON.parse(e.data)
-    tasks = tasks.filter(function(t) { return t.id !== d.id })
-    renderTasks()
+    var d = JSON.parse(e.data); tasks = tasks.filter(function(t) { return t.id !== d.id })
+    if (openTaskId === d.id) closeDetail(); else renderTasks()
+  })
+  es.addEventListener('task:message', function(e) {
+    var d = JSON.parse(e.data); var task = tasks.find(function(t) { return t.id === d.task_id })
+    if (!task) return; if (!task._messages) task._messages = []
+    task._messages.push(d.message)
+    if (openTaskId === d.task_id) renderThread(task)
+  })
+  es.addEventListener('task:messages', function(e) {
+    var d = JSON.parse(e.data); var task = tasks.find(function(t) { return t.id === d.task_id })
+    if (!task) return; task._messages = d.messages
+    if (openTaskId === d.task_id) renderThread(task)
   })
   es.onopen = function() { document.getElementById('live-dot').style.display = 'inline-block' }
-  es.onerror = function() {
-    document.getElementById('live-dot').style.display = 'none'
-    es.close()
-    setTimeout(connectSSE, 3000)
-  }
+  es.onerror = function() { document.getElementById('live-dot').style.display = 'none'; es.close(); setTimeout(connectSSE, 3000) }
 }
 
-function loadTasks() {
-  api('GET', '/tasks').then(function(data) {
-    tasks = data || []
-    renderTasks()
-  })
-}
+function loadTasks() { api('GET', '/tasks').then(function(data) { tasks = data || []; renderTasks() }) }
 
 function filterTasks(status, btn) {
   currentFilter = status
   document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active') })
-  btn.classList.add('active')
+  btn.classList.add('active'); renderTasks()
+}
+
+function setView(v) {
+  currentView = v
+  document.getElementById('view-list-btn').classList.toggle('active', v === 'list')
+  document.getElementById('view-board-btn').classList.toggle('active', v === 'board')
   renderTasks()
 }
 
-function statusLabel(s) {
-  var map = { pending: 'Pending', in_progress: 'In Progress', done: 'Done', rejected: 'Rejected' }
-  return map[s] || s
-}
+function statusLabel(s) { return { pending: 'Pending', in_progress: 'In Progress', done: 'Done', rejected: 'Rejected' }[s] || s }
+function statusColor(s) { return { pending: 'var(--yellow)', in_progress: 'var(--blue)', done: 'var(--green)', rejected: 'var(--red)' }[s] || 'var(--muted)' }
 
 function timeAgo(iso) {
   var diff = Date.now() - new Date(iso + (iso.endsWith('Z') ? '' : 'Z')).getTime()
   var m = Math.floor(diff / 60000)
-  if (m < 1) return 'just now'
-  if (m < 60) return m + 'm ago'
-  var h = Math.floor(m / 60)
-  if (h < 24) return h + 'h ago'
+  if (m < 1) return 'just now'; if (m < 60) return m + 'm ago'
+  var h = Math.floor(m / 60); if (h < 24) return h + 'h ago'
   return Math.floor(h / 24) + 'd ago'
 }
 
-function esc(str) {
-  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
+function esc(str) { return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;') }
+
+function taskCardHtml(task, compact) {
+  var meta = (task.assigned_by ? 'from ' + esc(task.assigned_by) + ' \u00b7 ' : '') + timeAgo(task.created_at)
+  return '<div class="card" onclick="openDetail(\'' + task.id + '\')" style="cursor:pointer;' + (compact ? 'margin-bottom:8px' : '') + '">' +
+    '<div class="card-header">' +
+      '<div style="flex:1;min-width:0">' +
+        '<div class="card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(task.title) + '</div>' +
+        '<div class="card-meta">' + meta + '</div>' +
+      '</div>' +
+      '<span class="badge badge-' + task.status + '">' + statusLabel(task.status) + '</span>' +
+    '</div>' +
+    (!compact && task.description ? '<div class="card-desc">' + esc(task.description) + '</div>' : '') +
+    (!compact && task.result ? '<div class="result-banner"><span>Result:</span> ' + esc(task.result) + '</div>' : '') +
+  '</div>'
 }
 
 function renderTasks() {
   var list = document.getElementById('tasks-list')
   var filtered = currentFilter === 'all' ? tasks : tasks.filter(function(t) { return t.status === currentFilter })
-  if (!filtered.length) {
-    list.innerHTML = '<div class="empty"><div class="empty-icon">📭</div><p>No ' + (currentFilter === 'all' ? '' : currentFilter.replace('_',' ') + ' ') + 'tasks yet.</p></div>'
+
+  if (currentView === 'board') {
+    var cols = ['pending', 'in_progress', 'done', 'rejected']
+    var colLabels = { pending: 'Pending', in_progress: 'In Progress', done: 'Done', rejected: 'Rejected' }
+    list.innerHTML = '<div class="board">' + cols.map(function(s) {
+      var colTasks = tasks.filter(function(t) { return t.status === s })
+      return '<div>' +
+        '<div class="board-col-title"><span style="color:' + statusColor(s) + '">\u25cf</span>' + colLabels[s] + '<span class="board-col-count">' + colTasks.length + '</span></div>' +
+        (colTasks.length ? colTasks.map(function(t) { return taskCardHtml(t, true) }).join('') : '<div style="font-size:12px;color:var(--muted);padding:8px 0">Empty</div>') +
+      '</div>'
+    }).join('') + '</div>'
     return
   }
-  list.innerHTML = filtered.map(function(task) {
-    var actions = ''
-    if (task.status === 'pending') actions += '<button class="btn btn-ghost btn-sm" onclick="updateTask(\'' + task.id + '\',\'in_progress\')">Start</button>'
-    if (task.status === 'in_progress') actions += '<button class="btn btn-green btn-sm" onclick="updateTask(\'' + task.id + '\',\'done\')">Done</button>'
-    if (task.status !== 'done' && task.status !== 'rejected') actions += '<button class="btn btn-danger btn-sm" onclick="updateTask(\'' + task.id + '\',\'rejected\')">Reject</button>'
-    actions += '<button class="btn btn-ghost btn-sm" onclick="deleteTask(\'' + task.id + '\')" style="margin-left:auto">Delete</button>'
-    return '<div class="card" id="task-' + task.id + '">' +
-      '<div class="card-header">' +
-        '<div>' +
-          '<div class="card-title">' + esc(task.title) + '</div>' +
-          '<div class="card-meta">' + (task.assigned_by ? 'from ' + esc(task.assigned_by) + ' · ' : '') + timeAgo(task.created_at) + '</div>' +
-        '</div>' +
-        '<span class="badge badge-' + task.status + '">' + statusLabel(task.status) + '</span>' +
-      '</div>' +
-      (task.description ? '<div class="card-desc">' + esc(task.description) + '</div>' : '') +
-      '<div class="task-actions">' + actions + '</div>' +
-    '</div>'
-  }).join('')
+
+  if (!filtered.length) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">\uD83D\uDCED</div><p>No ' + (currentFilter === 'all' ? '' : currentFilter.replace('_',' ') + ' ') + 'tasks yet.</p></div>'
+    return
+  }
+  list.innerHTML = filtered.map(function(t) { return taskCardHtml(t, false) }).join('')
 }
 
-function updateTask(id, status) {
-  api('PATCH', '/tasks/' + id, { status: status })
+// ── DETAIL VIEW ──────────────────────────────────────────────────────────────
+
+function openDetail(taskId) {
+  var task = tasks.find(function(t) { return t.id === taskId })
+  if (!task) return
+  openTaskId = taskId
+  document.getElementById('list-view').style.display = 'none'
+  document.getElementById('detail-view').classList.add('active')
+  renderDetail(task)
+  loadMessages(taskId)
 }
+
+function closeDetail() {
+  openTaskId = null
+  document.getElementById('list-view').style.display = 'block'
+  document.getElementById('detail-view').classList.remove('active')
+}
+
+function renderDetail(task) {
+  if (!task) return
+  var statuses = ['pending', 'in_progress', 'done', 'rejected']
+  var statusBtns = statuses.map(function(s) {
+    var active = task.status === s ? ' active-status' : ''
+    var onclick = s === 'done' ? 'openDoneModal(\'' + task.id + '\')' : 'updateTask(\'' + task.id + '\',\'' + s + '\')'
+    return '<button class="status-btn' + active + '" onclick="' + onclick + '">' + statusLabel(s) + '</button>'
+  }).join('')
+
+  var html =
+    '<div class="detail-title">' + esc(task.title) + '</div>' +
+    '<div class="detail-meta">' +
+      (task.assigned_by ? 'Assigned by <strong>' + esc(task.assigned_by) + '</strong> \u00b7 ' : '') +
+      timeAgo(task.created_at) +
+    '</div>' +
+    (task.description ? '<div class="card" style="margin-bottom:12px"><div class="card-desc" style="color:var(--text)">' + esc(task.description) + '</div></div>' : '') +
+    (task.result ? '<div class="result-banner"><span>Result:</span> ' + esc(task.result) + '</div>' : '') +
+    '<div class="detail-section">Status</div>' +
+    '<div class="status-picker">' + statusBtns + '</div>' +
+    '<div class="detail-section">Thread</div>' +
+    '<div id="thread-' + task.id + '"></div>' +
+    '<div class="detail-section">History</div>' +
+    '<div id="history-' + task.id + '"><div style="font-size:12px;color:var(--muted)">Loading...</div></div>' +
+    '<div style="height:16px"></div>' +
+    '<button class="btn btn-danger btn-sm" onclick="deleteTask(\'' + task.id + '\')" style="margin-top:8px">Delete task</button>'
+
+  document.getElementById('detail-content').innerHTML = html
+  if (task._messages) renderThread(task)
+  loadHistory(task.id)
+}
+
+function loadMessages(taskId) {
+  api('GET', '/tasks/' + taskId + '/messages').then(function(msgs) {
+    if (!msgs) return
+    var task = tasks.find(function(t) { return t.id === taskId })
+    if (task) { task._messages = msgs; renderThread(task) }
+  })
+}
+
+function loadHistory(taskId) {
+  api('GET', '/tasks/' + taskId + '/history').then(function(history) {
+    var el = document.getElementById('history-' + taskId)
+    if (!el || !history) return
+    if (!history.length) { el.innerHTML = '<div style="font-size:12px;color:var(--muted)">No history yet.</div>'; return }
+    el.innerHTML = history.map(function(h) {
+      var arrow = h.from_status ? esc(h.from_status.replace('_',' ')) + ' \u2192 ' : ''
+      return '<div class="history-item">' +
+        '<div class="history-dot"></div>' +
+        '<div>' +
+          '<div style="font-size:13px">' + arrow + '<strong>' + esc(h.to_status.replace('_',' ')) + '</strong>' + (h.result ? ': ' + esc(h.result) : '') + '</div>' +
+          '<div style="font-size:11px;color:var(--muted)">' + timeAgo(h.created_at) + '</div>' +
+        '</div>' +
+      '</div>'
+    }).join('')
+  })
+}
+
+function renderThread(task) {
+  var el = document.getElementById('thread-' + task.id)
+  if (!el) return
+  var msgs = task._messages || []
+  var humanName = (profileData && profileData.name) ? profileData.name : 'human'
+  var msgsHtml = msgs.map(function(m) {
+    var isEvent = m.type === 'event'
+    var isDeleted = m.deleted === 1
+    var isEdited = m.edited === 1
+    var isHuman = !isEvent && (m.author === humanName || m.author === 'human')
+    var avatarClass = isEvent ? 'event' : (isHuman ? 'human' : '')
+    var avatarContent = isEvent ? '\u25cf' : esc(m.author[0].toUpperCase())
+    var actions = ''
+    if (!isEvent && !isDeleted && isHuman) {
+      actions = '<div class="msg-actions">' +
+        '<button class="msg-action-btn" onclick="startEditMsg(\'' + task.id + '\',\'' + m.id + '\',this)">Edit</button>' +
+        '<button class="msg-action-btn danger" onclick="deleteMsg(\'' + task.id + '\',\'' + m.id + '\')">Delete</button>' +
+      '</div>'
+    }
+    var bodyHtml = isDeleted
+      ? '<div class="msg-text event">[deleted]</div>'
+      : '<div class="msg-text' + (isEvent ? ' event' : '') + '" id="msgbody-' + m.id + '">' + esc(m.body) + '</div>'
+    var editHtml = '<div id="msgedit-' + m.id + '" style="display:none">' +
+      '<textarea class="msg-edit-input" id="msginput-' + m.id + '">' + esc(m.body) + '</textarea>' +
+      '<div style="display:flex;gap:6px;margin-top:4px">' +
+        '<button class="btn btn-primary btn-sm" onclick="submitEditMsg(\'' + task.id + '\',\'' + m.id + '\')">Save</button>' +
+        '<button class="btn btn-ghost btn-sm" onclick="cancelEditMsg(\'' + m.id + '\')">Cancel</button>' +
+      '</div>' +
+    '</div>'
+    return '<div class="thread-msg" id="msg-' + m.id + '">' +
+      '<div class="msg-avatar ' + avatarClass + '">' + avatarContent + '</div>' +
+      '<div class="msg-body">' +
+        (!isEvent ? '<div class="msg-author">' + esc(m.author) + (isEdited && !isDeleted ? ' <span style="color:var(--muted);font-weight:400">(edited)</span>' : '') + '</div>' : '') +
+        bodyHtml + editHtml +
+        '<div class="msg-time">' + timeAgo(m.created_at) + '</div>' +
+      '</div>' +
+      actions +
+    '</div>'
+  }).join('')
+  var replyHtml = '<div class="thread-reply">' +
+    '<textarea id="reply-' + task.id + '" placeholder="Add a message..." rows="1" ' +
+    'onkeydown="handleReplyKey(event,\'' + task.id + '\')" oninput="autoResize(this)"></textarea>' +
+    '<button class="btn btn-primary btn-sm" onclick="sendMessage(\'' + task.id + '\')" style="flex-shrink:0">Send</button>' +
+  '</div>'
+  el.innerHTML = '<div class="thread">' + (msgsHtml || '<div style="font-size:12px;color:var(--muted);margin-bottom:10px">No messages yet.</div>') + replyHtml + '</div>'
+}
+
+function startEditMsg(taskId, msgId, btn) {
+  document.getElementById('msgbody-' + msgId).style.display = 'none'
+  document.getElementById('msgedit-' + msgId).style.display = 'block'
+  var input = document.getElementById('msginput-' + msgId)
+  input.focus(); input.setSelectionRange(input.value.length, input.value.length)
+}
+
+function cancelEditMsg(msgId) {
+  document.getElementById('msgbody-' + msgId).style.display = 'block'
+  document.getElementById('msgedit-' + msgId).style.display = 'none'
+}
+
+function submitEditMsg(taskId, msgId) {
+  var val = document.getElementById('msginput-' + msgId).value.trim()
+  if (!val) return
+  api('PATCH', '/tasks/' + taskId + '/messages/' + msgId, { body: val })
+}
+
+function deleteMsg(taskId, msgId) {
+  if (!confirm('Delete this message?')) return
+  api('DELETE', '/tasks/' + taskId + '/messages/' + msgId)
+}
+
+function sendMessage(taskId) {
+  var input = document.getElementById('reply-' + taskId)
+  var body = input ? input.value.trim() : ''
+  if (!body) return
+  input.value = ''; input.style.height = 'auto'
+  api('POST', '/tasks/' + taskId + '/messages', { body: body }).then(function(msg) {
+    if (!msg) return
+    var task = tasks.find(function(t) { return t.id === taskId })
+    if (task) { if (!task._messages) task._messages = []; task._messages.push(msg); renderThread(task) }
+  })
+}
+
+function handleReplyKey(e, taskId) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(taskId) } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px' }
+
+function openDoneModal(taskId) {
+  pendingDoneTaskId = taskId
+  document.getElementById('done-result').value = ''
+  document.getElementById('done-modal').classList.add('open')
+  setTimeout(function() { document.getElementById('done-result').focus() }, 100)
+}
+
+function submitDone() {
+  if (!pendingDoneTaskId) return
+  var result = document.getElementById('done-result').value.trim()
+  api('PATCH', '/tasks/' + pendingDoneTaskId, { status: 'done', result: result || undefined })
+  closeModal('done-modal'); pendingDoneTaskId = null
+}
+
+function updateTask(id, status) { api('PATCH', '/tasks/' + id, { status: status }) }
 
 function deleteTask(id) {
   if (!confirm('Delete this task?')) return
@@ -518,15 +847,12 @@ function openAddTask() {
 }
 
 function submitTask() {
-  var title = document.getElementById('new-title').value.trim()
-  if (!title) return
+  var title = document.getElementById('new-title').value.trim(); if (!title) return
   var body = { title: title }
   var desc = document.getElementById('new-desc').value.trim()
   var agent = document.getElementById('new-agent').value.trim()
   var cb = document.getElementById('new-callback').value.trim()
-  if (desc) body.description = desc
-  if (agent) body.assigned_by = agent
-  if (cb) body.callback_url = cb
+  if (desc) body.description = desc; if (agent) body.assigned_by = agent; if (cb) body.callback_url = cb
   api('POST', '/tasks', body).then(function() {
     closeModal('add-task-modal')
     ;['new-title','new-desc','new-agent','new-callback'].forEach(function(id) { document.getElementById(id).value = '' })
@@ -537,14 +863,18 @@ function loadProfile() {
   api('GET', '/profile').then(function(data) {
     profileData = data
     renderProfile()
+    // Show wizard on first login if no profile set
+    if (!data || data.message || !data.name) {
+      wizSkills = []; wizBounds = []
+      document.getElementById('wizard-modal').classList.add('open')
+    }
   })
 }
 
 function renderProfile() {
   var el = document.getElementById('profile-view')
   if (!profileData || profileData.message) {
-    el.innerHTML = '<div class="empty"><div class="empty-icon">👤</div><p>No profile set yet.<br/>Tell agents who you are.</p></div>'
-    return
+    el.innerHTML = '<div class="empty"><div class="empty-icon">\uD83D\uDC64</div><p>No profile set yet.<br/>Tell agents who you are.</p></div>'; return
   }
   var p = profileData
   var skills = (p.skills || []).map(function(s) { return '<span class="skill-tag">' + esc(s) + '</span>' }).join('')
@@ -562,10 +892,8 @@ function openEditProfile() {
   var p = profileData || {}
   document.getElementById('p-name').value = p.name || ''
   document.getElementById('p-about').value = p.about || ''
-  skillTags = (p.skills || []).slice()
-  boundaryTags = (p.boundaries || []).slice()
-  renderTagInput('skills', skillTags)
-  renderTagInput('boundaries', boundaryTags)
+  skillTags = (p.skills || []).slice(); boundaryTags = (p.boundaries || []).slice()
+  renderTagInput('skills', skillTags); renderTagInput('boundaries', boundaryTags)
   document.getElementById('edit-profile-modal').classList.add('open')
 }
 
@@ -573,23 +901,15 @@ function saveProfile() {
   api('PUT', '/profile', {
     name: document.getElementById('p-name').value.trim(),
     about: document.getElementById('p-about').value.trim(),
-    skills: skillTags,
-    boundaries: boundaryTags
-  }).then(function() {
-    loadProfile()
-    closeModal('edit-profile-modal')
-  })
+    skills: skillTags, boundaries: boundaryTags
+  }).then(function() { loadProfile(); closeModal('edit-profile-modal') })
 }
 
 function handleTagKey(e, type) {
   if (e.key === 'Enter' || e.key === ',') {
-    e.preventDefault()
-    var val = e.target.value.trim().replace(/,$/, '')
-    if (!val) return
-    if (type === 'skills') skillTags.push(val)
-    else boundaryTags.push(val)
-    e.target.value = ''
-    renderTagInput(type, type === 'skills' ? skillTags : boundaryTags)
+    e.preventDefault(); var val = e.target.value.trim().replace(/,$/, ''); if (!val) return
+    if (type === 'skills') skillTags.push(val); else boundaryTags.push(val)
+    e.target.value = ''; renderTagInput(type, type === 'skills' ? skillTags : boundaryTags)
   } else if (e.key === 'Backspace' && !e.target.value) {
     if (type === 'skills' && skillTags.length) skillTags.pop()
     else if (type === 'boundaries' && boundaryTags.length) boundaryTags.pop()
@@ -598,8 +918,7 @@ function handleTagKey(e, type) {
 }
 
 function removeTag(type, idx) {
-  if (type === 'skills') skillTags.splice(idx, 1)
-  else boundaryTags.splice(idx, 1)
+  if (type === 'skills') skillTags.splice(idx, 1); else boundaryTags.splice(idx, 1)
   renderTagInput(type, type === 'skills' ? skillTags : boundaryTags)
 }
 
@@ -613,48 +932,34 @@ function renderTagInput(type, tags) {
 
 function notify(icon, msg, duration) {
   var bar = document.getElementById('notif-bar')
-  var icons = { robot: '🤖', OK: '✅', X: '❌' }
+  var icons = { robot: '\uD83E\uDD16', OK: '\u2705', X: '\u274C' }
   document.getElementById('notif-icon').textContent = icons[icon] || icon
   document.getElementById('notif-msg').textContent = msg
-  bar.classList.add('show')
-  clearTimeout(bar._t)
+  bar.classList.add('show'); clearTimeout(bar._t)
   bar._t = setTimeout(function() { bar.classList.remove('show') }, duration || 3500)
 }
 
-function desktopNotify(title, body) {
-  if (Notification.permission === 'granted') new Notification(title, { body: body, icon: '/icons/icon-192.png' })
-}
+function desktopNotify(title, body) { if (Notification.permission === 'granted') new Notification(title, { body: body, icon: '/icons/icon-192.png' }) }
 
 function toggleDesktop(el) {
   if (el.checked) {
     Notification.requestPermission().then(function(perm) {
       if (perm !== 'granted') { el.checked = false; notify('X', 'Permission denied'); return }
-      localStorage.setItem('hapi_desktop', '1')
-      desktopNotifEnabled = true
-      notify('OK', 'Desktop notifications enabled')
+      localStorage.setItem('hapi_desktop', '1'); desktopNotifEnabled = true; notify('OK', 'Desktop notifications enabled')
     })
-  } else {
-    localStorage.removeItem('hapi_desktop')
-    desktopNotifEnabled = false
-  }
+  } else { localStorage.removeItem('hapi_desktop'); desktopNotifEnabled = false }
 }
 
 function checkPushStatus() {
   if (!('PushManager' in window)) return
-  navigator.serviceWorker.ready.then(function(reg) {
-    reg.pushManager.getSubscription().then(function(sub) {
-      document.getElementById('push-toggle').checked = !!sub
-    })
-  })
+  navigator.serviceWorker.ready.then(function(reg) { reg.pushManager.getSubscription().then(function(sub) { document.getElementById('push-toggle').checked = !!sub }) })
 }
 
 function urlBase64ToUint8Array(b64) {
   var padding = '='.repeat((4 - b64.length % 4) % 4)
   var base64 = (b64 + padding).replace(/-/g, '+').replace(/_/g, '/')
-  var raw = atob(base64)
-  var arr = new Uint8Array(raw.length)
-  for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i)
-  return arr
+  var raw = atob(base64); var arr = new Uint8Array(raw.length)
+  for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i); return arr
 }
 
 function togglePush(el) {
@@ -665,9 +970,7 @@ function togglePush(el) {
       api('GET', '/push/vapid-public-key').then(function(data) {
         navigator.serviceWorker.ready.then(function(reg) {
           reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(data.publicKey) }).then(function(sub) {
-            api('POST', '/push/subscribe', { subscription: sub.toJSON() }).then(function() {
-              notify('OK', 'Push notifications enabled')
-            })
+            api('POST', '/push/subscribe', { subscription: sub.toJSON() }).then(function() { notify('OK', 'Push notifications enabled') })
           }).catch(function() { el.checked = false; notify('X', 'Could not subscribe') })
         })
       })
@@ -675,34 +978,25 @@ function togglePush(el) {
   } else {
     navigator.serviceWorker.ready.then(function(reg) {
       reg.pushManager.getSubscription().then(function(sub) {
-        if (!sub) return
-        api('POST', '/push/unsubscribe', { endpoint: sub.endpoint })
-        sub.unsubscribe()
-        notify('OK', 'Push notifications disabled')
+        if (!sub) return; api('POST', '/push/unsubscribe', { endpoint: sub.endpoint }); sub.unsubscribe(); notify('OK', 'Push notifications disabled')
       })
     })
   }
 }
 
 function installPWA() {
-  if (!deferredInstall) return
-  deferredInstall.prompt()
-  deferredInstall.userChoice.then(function(r) {
-    if (r.outcome === 'accepted') { deferredInstall = null; document.getElementById('install-btn').style.display = 'none' }
-  })
+  if (!deferredInstall) return; deferredInstall.prompt()
+  deferredInstall.userChoice.then(function(r) { if (r.outcome === 'accepted') { deferredInstall = null; document.getElementById('install-btn').style.display = 'none' } })
 }
 
 function showTab(name) {
   document.querySelectorAll('.section').forEach(function(s) { s.classList.remove('active') })
   document.querySelectorAll('nav button').forEach(function(b) { b.classList.remove('active') })
   document.getElementById('tab-' + name).classList.add('active')
-  var btn = document.querySelector('nav button[data-tab="' + name + '"]')
-  if (btn) btn.classList.add('active')
+  var btn = document.querySelector('nav button[data-tab="' + name + '"]'); if (btn) btn.classList.add('active')
 }
 
-function closeModal(id) {
-  document.getElementById(id).classList.remove('open')
-}
+function closeModal(id) { document.getElementById(id).classList.remove('open') }
 </script>
 </body>
 </html>

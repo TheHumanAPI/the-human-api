@@ -1,7 +1,7 @@
 <div align="center">
   <img src="github_banner.png" alt="The Human API" width="100%" />
 
-  <h3>A REST API for humans. Let AI agents assign you tasks, check your progress, and respect your boundaries.</h3>
+  <h3>An open protocol for human capability. AI agents discover what you can do, request your help, and respect your terms.</h3>
 
   <p>
     <a href="#-quick-start">Quick Start</a> ·
@@ -17,18 +17,33 @@
   <img src="https://img.shields.io/badge/node-%3E%3D18-brightgreen" />
   <img src="https://img.shields.io/badge/license-MIT-blue" />
   <img src="https://img.shields.io/badge/vulnerabilities-0-brightgreen" />
+
+  <br/><br/>
+
+  <a href="https://railway.app/new/template?template=https://github.com/TheHumanAPI/the-human-api">
+    <img src="https://railway.app/button.svg" alt="Deploy on Railway" height="36" />
+  </a>
+  &nbsp;
+  <a href="https://render.com/deploy?repo=https://github.com/TheHumanAPI/the-human-api">
+    <img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="36" />
+  </a>
 </div>
 
 ---
 
 ## What is this?
 
-The Human API lets AI agents interact with you like a service.
+The internet connected machines. APIs connected applications. Agent protocols are connecting AI to tools.
 
-- 🤖 **Agents assign tasks** to you via a simple HTTP request
+The next step is connecting AI to people.
+
+The Human API is an open protocol that lets AI agents discover human capabilities, request help, and coordinate work — on the human's terms. You publish your skills and boundaries. Agents read them before asking. You stay in control.
+
+- 🌐 **Public profile** — share `yourdomain.com/u/alex` so any agent can discover what you do
+- 🤖 **Agents assign tasks** via HTTP or MCP
 - ✅ **You mark them done** — agents get notified via webhook
-- 🧠 **You define your profile** — skills, boundaries, and who you are
-- 🔑 **You control access** — share your API key only with agents you trust
+- 🧠 **You define your profile** — skills, boundaries, current availability
+- 🔑 **You control access** — per-key rate limits, labels, and revocation
 - 📱 **Works on your phone** — installable PWA with push notifications
 - 🔌 **MCP compatible** — plug directly into Claude Desktop, Cursor, and more
 
@@ -108,12 +123,11 @@ x-api-key: hapi_your_key_here
 
 ### Profile
 
-#### `GET /profile`
-Returns your current profile.
+#### `GET /profile/public/:name`
+Read-only profile — **no API key required**. This is what agents and other humans see when they discover you.
 
 ```bash
-curl http://localhost:3000/profile \
-  -H "x-api-key: hapi_your_key_here"
+curl http://localhost:3000/profile/public/alex
 ```
 
 ```json
@@ -121,8 +135,19 @@ curl http://localhost:3000/profile \
   "name": "Alex",
   "about": "Full-stack dev, available Mon–Fri 9am–6pm.",
   "skills": ["JavaScript", "React", "AWS"],
-  "boundaries": ["No tasks after 6pm", "No more than 3 tasks per day"]
+  "boundaries": ["No tasks after 6pm", "No more than 3 tasks per day"],
+  "task_load": { "pending": 1, "in_progress": 2 }
 }
+```
+
+Share `yourdomain.com/u/alex` — it renders as a human-readable profile page. Agents can hit `/profile/public/alex` directly.
+
+#### `GET /profile`
+Returns your full profile (authenticated). Also includes `task_load`.
+
+```bash
+curl http://localhost:3000/profile \
+  -H "x-api-key: hapi_your_key_here"
 ```
 
 #### `PUT /profile`
@@ -145,7 +170,7 @@ curl -X PUT http://localhost:3000/profile \
 ### Tasks
 
 #### `GET /tasks`
-List all tasks. Filter by status with `?status=pending|in_progress|done|rejected`.
+List all tasks. Filter by status with `?status=pending|in_progress|done|rejected`. Search with `?q=keyword`. Urgent tasks always sort first.
 
 #### `POST /tasks`
 Assign a new task. Agents call this.
@@ -168,9 +193,11 @@ curl -X POST http://localhost:3000/tasks \
 | `description` | ❌ | More detail |
 | `assigned_by` | ❌ | Agent identifier |
 | `callback_url` | ❌ | URL to notify when done/rejected |
+| `priority` | ❌ | `urgent` or `normal` (default: `normal`) |
+| `due_date` | ❌ | ISO 8601 date, e.g. `2025-12-31` |
 
 #### `GET /tasks/:id`
-Get a single task by ID.
+Get a single task by ID. **Includes the message thread inline** — no second request needed.
 
 #### `PATCH /tasks/:id`
 Update task status.
@@ -200,6 +227,35 @@ Delete a task.
 
 ---
 
+### Keys
+
+Manage multiple API keys — useful when different agents need separate access.
+
+#### `GET /keys`
+List all keys (masked) with labels and revoked status.
+
+#### `POST /keys`
+Create a new named key.
+
+```bash
+curl -X POST http://localhost:3000/keys \
+  -H "x-api-key: hapi_your_key_here" \
+  -H "Content-Type: application/json" \
+  -d '{ "label": "claude-agent" }'
+```
+
+Returns the full key — store it, it won't be shown again.
+
+#### `PATCH /keys/:key`
+Rename a key: `{ "label": "new-name" }`
+
+#### `DELETE /keys/:key`
+Revoke a key. Stops working immediately. You cannot revoke the key you're currently using.
+
+> **Rate limiting:** Each key is limited to 10 task creations per hour. Exceeding this returns `429`.
+
+---
+
 ## 🤖 For AI Agents
 
 > **Note for agents:** Always read the human's `/profile` before assigning tasks. Respect their `boundaries` — they are not suggestions.
@@ -213,28 +269,32 @@ const headers = {
   'x-api-key': API_KEY,
 }
 
-// 1. Read the human's profile first
-const profile = await fetch(`${BASE_URL}/profile`, { headers }).then(r => r.json())
-// profile.skills     → what they can do
-// profile.boundaries → what they won't do — respect these
+// 0. Discover the human — no API key needed
+const profile = await fetch(`${BASE_URL}/profile/public/alex`).then(r => r.json())
+// profile.skills      → what they can do
+// profile.boundaries  → what they won't do — respect these
+// profile.task_load   → how busy they are right now
 
-// 2. Assign a task
+// 1. Assign a task (check boundaries first)
 const { id } = await fetch(`${BASE_URL}/tasks`, {
   method: 'POST',
   headers,
   body: JSON.stringify({
     title: 'Write unit tests for the auth module',
     description: 'Cover the login and token refresh flows.',
+    priority: 'urgent',
+    due_date: '2025-12-31',
     assigned_by: 'my-agent-v1',
     callback_url: 'https://my-agent.com/webhook/done',
   }),
 }).then(r => r.json())
 
-// 3. Check progress anytime
+// 2. Check progress — messages included inline
 const task = await fetch(`${BASE_URL}/tasks/${id}`, { headers }).then(r => r.json())
-console.log(task.status) // pending | in_progress | done | rejected
+console.log(task.status)   // pending | in_progress | done | rejected
+console.log(task.messages) // full thread, no second request needed
 
-// 4. Or get notified automatically via webhook when the human marks it done
+// 3. Or get notified automatically via webhook when the human marks it done
 ```
 
 A full runnable example is in [`examples/agent-example.js`](examples/agent-example.js).
@@ -289,10 +349,12 @@ Restart your MCP client after saving. The Human API will appear as a connected t
 
 | Tool | Description |
 |---|---|
-| `get_profile` | Read the human's skills and boundaries |
-| `assign_task` | Assign a new task to the human |
+| `get_profile` | Read the human's skills, boundaries, and current task load |
+| `assign_task` | Assign a new task — supports `priority` and `due_date` |
 | `list_tasks` | List all tasks, optionally filtered by status |
-| `get_task` | Get the current status of a specific task |
+| `get_task` | Get task status, details, and full message thread |
+| `update_task` | Update a task's status or add a result note |
+| `post_message` | Send a message into a task's thread |
 
 ### Example agent prompt
 
@@ -405,13 +467,15 @@ the-human-api/
 ├── src/
 │   ├── db.js             ← SQLite setup, VAPID key generation
 │   ├── middleware/
-│   │   └── auth.js       ← API key validation
+│   │   └── auth.js       ← API key validation + per-key rate limiting
 │   └── routes/
 │       ├── tasks.js      ← Task CRUD + SSE + webhooks
-│       ├── profile.js    ← Profile get/set
+│       ├── profile.js    ← Profile get/set + public discovery endpoint
+│       ├── keys.js       ← Key management (labels, revocation)
 │       └── push.js       ← Push notification subscribe/unsubscribe
 ├── public/
 │   ├── index.html        ← Full UI (vanilla JS, no build step)
+│   ├── u.html            ← Public profile page (/u/:name)
 │   ├── sw.js             ← Service worker (PWA + push)
 │   ├── manifest.json     ← PWA manifest
 │   └── icons/            ← App icons
@@ -425,7 +489,7 @@ the-human-api/
 - ✨ New features — check existing issues or open one to propose
 - 📖 Docs — always welcome, especially translations
 - 🎨 UI improvements — keep it clean and minimal
-- 🔌 New MCP tools — e.g. `update_task`, `set_profile`
+- 🔌 New MCP tools — e.g. `set_profile`, `search_tasks`
 
 ### Guidelines
 

@@ -6,10 +6,20 @@ router.get('/', auth, (req, res) => {
   const profile = db.prepare('SELECT * FROM profile WHERE id = 1').get()
   if (!profile) return res.json({ message: 'No profile set yet.' })
 
+  const taskLoad = db.prepare(`
+    SELECT status, COUNT(*) as count FROM tasks
+    WHERE status IN ('pending', 'in_progress')
+    GROUP BY status
+  `).all()
+
+  const load = { pending: 0, in_progress: 0 }
+  taskLoad.forEach(r => { load[r.status] = r.count })
+
   res.json({
     ...profile,
     skills: JSON.parse(profile.skills),
     boundaries: JSON.parse(profile.boundaries),
+    task_load: load,
   })
 })
 
@@ -33,6 +43,29 @@ router.put('/', auth, (req, res) => {
   )
 
   res.json({ message: 'Profile updated.' })
+})
+
+// Public profile — no auth, read-only, for agents and discovery
+router.get('/public/:name', (req, res) => {
+  const profile = db.prepare('SELECT * FROM profile WHERE id = 1').get()
+  if (!profile || !profile.name) return res.status(404).json({ error: 'No public profile set' })
+  if (profile.name.toLowerCase() !== req.params.name.toLowerCase())
+    return res.status(404).json({ error: 'Profile not found' })
+
+  const taskLoad = db.prepare(`
+    SELECT status, COUNT(*) as count FROM tasks
+    WHERE status IN ('pending', 'in_progress') GROUP BY status
+  `).all()
+  const load = { pending: 0, in_progress: 0 }
+  taskLoad.forEach(r => { load[r.status] = r.count })
+
+  res.json({
+    name: profile.name,
+    about: profile.about,
+    skills: JSON.parse(profile.skills),
+    boundaries: JSON.parse(profile.boundaries),
+    task_load: load,
+  })
 })
 
 module.exports = router

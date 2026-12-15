@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <title>Human Capability Protocol</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a; --surface: #111; --border: #1e1e1e;
+      --text: #f0f0f0; --muted: #666; --accent: #7c6af7;
+      --accent-dim: #7c6af720; --green: #22c55e; --red: #ef4444; --radius: 12px;
+    }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 40px 20px 60px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; width: 100%; max-width: 520px; margin-bottom: 12px; }
+    .avatar { width: 60px; height: 60px; border-radius: 50%; background: var(--accent-dim); border: 2px solid var(--accent); display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 700; color: var(--accent); flex-shrink: 0; }
+    .name { font-size: 24px; font-weight: 700; }
+    .about { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag { background: var(--accent-dim); color: var(--accent); font-size: 12px; padding: 4px 10px; border-radius: 20px; }
+    .boundary { font-size: 13px; color: var(--muted); padding: 6px 0; border-bottom: 1px solid var(--border); display: flex; gap: 8px; }
+    .boundary:last-child { border-bottom: none; }
+    .load-row { display: flex; gap: 12px; }
+    .load-item { flex: 1; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px 14px; }
+    .load-num { font-size: 22px; font-weight: 700; }
+    .load-label { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .dot-pending { background: #eab308; }
+    .dot-progress { background: #3b82f6; }
+    label { display: block; font-size: 12px; font-weight: 500; color: var(--muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+    input, textarea { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 14px; padding: 10px 12px; font-family: inherit; outline: none; transition: border-color .15s; margin-bottom: 12px; }
+    input:focus, textarea:focus { border-color: var(--accent); }
+    textarea { resize: vertical; min-height: 80px; }
+    .btn { width: 100%; padding: 13px; background: var(--accent); color: #fff; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+    .btn:hover { opacity: .9; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+    .success { background: #22c55e15; border: 1px solid #22c55e40; border-radius: 10px; padding: 20px; text-align: center; display: none; }
+    .success-icon { font-size: 36px; margin-bottom: 8px; }
+    .success p { font-size: 14px; color: var(--muted); }
+    .powered { font-size: 12px; color: var(--muted); margin-top: 24px; }
+    .powered a { color: var(--accent); text-decoration: none; }
+    .error-page { color: var(--muted); text-align: center; margin-top: 80px; }
+    .hcp-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px; margin-bottom: 24px; text-decoration: none; }
+    .hcp-badge:hover { border-color: var(--accent); color: var(--accent); }
+  </style>
+</head>
+<body>
+<div id="root"><div style="color:var(--muted);margin-top:80px;text-align:center">Loading...</div></div>
+
+<script>
+var name = location.pathname.split('/u/')[1] || ''
+var profile = null
+
+fetch('/profile/public/' + encodeURIComponent(name))
+  .then(function(r) { return r.ok ? r.json() : Promise.reject() })
+  .then(function(p) { profile = p; render(p) })
+  .catch(function() {
+    document.getElementById('root').innerHTML =
+      '<div class="error-page"><div style="font-size:40px;margin-bottom:12px">🔍</div><p>Profile not found.</p></div>'
+  })
+
+function esc(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;') }
+
+function render(p) {
+  var load = p.task_load || {}
+  var skills = (p.skills||[]).map(function(s) { return '<span class="tag">'+esc(s)+'</span>' }).join('')
+  var bounds = (p.boundaries||[]).map(function(b) { return '<div class="boundary"><span style="color:var(--accent)">—</span>'+esc(b)+'</div>' }).join('')
+
+  document.title = esc(p.name) + ' · Human Capability Protocol'
+
+  document.getElementById('root').innerHTML =
+    '<a class="hcp-badge" href="https://github.com/TheHumanAPI/the-human-api" target="_blank">⬡ Human Capability Protocol</a>' +
+
+    '<div class="card" style="display:flex;gap:16px;align-items:center">' +
+      '<div class="avatar">'+esc((p.name||'?')[0].toUpperCase())+'</div>' +
+      '<div><div class="name">'+esc(p.name)+'</div><div class="about">'+esc(p.about||'')+'</div></div>' +
+    '</div>' +
+
+    (skills ? '<div class="card"><div class="label">Skills</div><div class="tags">'+skills+'</div></div>' : '') +
+
+    (bounds ? '<div class="card"><div class="label">Boundaries</div>'+bounds+'</div>' : '') +
+
+    '<div class="card">' +
+      '<div class="label">Availability</div>' +
+      '<div class="load-row">' +
+        '<div class="load-item"><div class="load-num">'+((load.pending)||0)+'</div><div class="load-label"><span class="dot dot-pending"></span>Pending</div></div>' +
+        '<div class="load-item"><div class="load-num">'+((load.in_progress)||0)+'</div><div class="load-label"><span class="dot dot-progress"></span>In Progress</div></div>' +
+      '</div>' +
+    '</div>' +
+
+    '<div class="card" id="request-card">' +
+      '<div class="label">Send a task request</div>' +
+      '<div id="request-success" class="success">' +
+        '<div class="success-icon">✅</div>' +
+        '<p>Request sent to <strong>'+esc(p.name)+'</strong>.<br/>They\'ll get notified and can accept or decline.</p>' +
+      '</div>' +
+      '<div id="request-form">' +
+        '<div><label>Your name or handle</label><input id="req-from" type="text" placeholder="e.g. alex or agent-v1" /></div>' +
+        '<div><label>What do you need?</label><input id="req-title" type="text" placeholder="Short description of the task" /></div>' +
+        '<div><label>Details (optional)</label><textarea id="req-desc" placeholder="More context, links, requirements..."></textarea></div>' +
+        '<div><label>Callback URL (optional)</label><input id="req-callback" type="url" placeholder="https://your-agent.com/webhook" /></div>' +
+        '<button class="btn" id="req-btn" onclick="submitRequest()">Send Request →</button>' +
+      '</div>' +
+    '</div>' +
+
+    '<p class="powered">Running on <a href="https://github.com/TheHumanAPI/the-human-api" target="_blank">Human Capability Protocol</a></p>'
+}
+
+function submitRequest() {
+  var from     = document.getElementById('req-from').value.trim()
+  var title    = document.getElementById('req-title').value.trim()
+  var desc     = document.getElementById('req-desc').value.trim()
+  var callback = document.getElementById('req-callback').value.trim()
+
+  if (!from)  { document.getElementById('req-from').focus(); return }
+  if (!title) { document.getElementById('req-title').focus(); return }
+
+  var btn = document.getElementById('req-btn')
+  btn.disabled = true
+  btn.textContent = 'Sending...'
+
+  var body = { from: from, title: title }
+  if (desc)     body.description = desc
+  if (callback) body.callback_url = callback
+
+  fetch('/tasks/request', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  })
+  .then(function(r) { return r.json() })
+  .then(function(data) {
+    if (data.error) { btn.disabled = false; btn.textContent = 'Send Request →'; alert(data.error); return }
+    document.getElementById('request-form').style.display = 'none'
+    document.getElementById('request-success').style.display = 'block'
+  })
+  .catch(function() {
+    btn.disabled = false
+    btn.textContent = 'Send Request →'
+    alert('Something went wrong. Try again.')
+  })
+}
+</script>
+</body>
+</html>

@@ -53,6 +53,8 @@ const tools = [
       properties: {
         title:        { type: 'string', description: 'Short task name' },
         description:  { type: 'string', description: 'Full task details' },
+        priority:     { type: 'string', enum: ['urgent', 'normal'], description: 'Task priority' },
+        due_date:     { type: 'string', description: 'ISO 8601 due date, e.g. 2025-12-31' },
         callback_url: { type: 'string', description: 'Webhook URL to notify when done/rejected' },
       },
     },
@@ -69,11 +71,36 @@ const tools = [
   },
   {
     name: 'get_task',
-    description: 'Get the current status and details of a specific task.',
+    description: 'Get the current status, details, and message thread of a specific task.',
     inputSchema: {
       type: 'object',
       required: ['id'],
       properties: { id: { type: 'string', description: 'Task ID' } },
+    },
+  },
+  {
+    name: 'update_task',
+    description: 'Update the status of a task you previously assigned. Use this to move it to in_progress, done, or rejected.',
+    inputSchema: {
+      type: 'object',
+      required: ['id', 'status'],
+      properties: {
+        id:     { type: 'string', description: 'Task ID' },
+        status: { type: 'string', enum: ['pending', 'in_progress', 'done', 'rejected'] },
+        result: { type: 'string', description: 'Optional note about the outcome' },
+      },
+    },
+  },
+  {
+    name: 'post_message',
+    description: 'Post a message into a task thread — use this to ask the human a question or provide context on a task.',
+    inputSchema: {
+      type: 'object',
+      required: ['id', 'body'],
+      properties: {
+        id:   { type: 'string', description: 'Task ID' },
+        body: { type: 'string', description: 'Message text' },
+      },
     },
   },
 ]
@@ -88,6 +115,10 @@ async function handleTool(name, args) {
       return api('GET', `/tasks${args.status ? `?status=${args.status}` : ''}`)
     case 'get_task':
       return api('GET', `/tasks/${args.id}`)
+    case 'update_task':
+      return api('PATCH', `/tasks/${args.id}`, { status: args.status, result: args.result })
+    case 'post_message':
+      return api('POST', `/tasks/${args.id}/messages`, { body: args.body, author: 'mcp-agent' })
     default:
       return { error: `Unknown tool: ${name}` }
   }
